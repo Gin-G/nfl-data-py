@@ -165,6 +165,7 @@ idea again.
 - [Vacated opportunity: pricing the inherited work, and week 10 rebuilt with the scratch (2026-11-16)](#vacated-opportunity-pricing-the-inherited-work-and-week-10-rebuilt-with-the-scratch-2026-11-16) — **shipped**
 - [ESPN injury overlay: Sunday news the Friday report never carries (2026-11-16)](#espn-injury-overlay-sunday-news-the-friday-report-never-carries-2026-11-16) — **closed**
 - [The top of the board: the full pool flatters every number in this file (2026-11-19)](#the-top-of-the-board-the-full-pool-flatters-every-number-in-this-file-2026-11-19)
+- [Backup RB elevation, revisited after week 12: the promotion fired, the question was already closed (2026-12-01)](#backup-rb-elevation-revisited-after-week-12-the-promotion-fired-the-question-was-already-closed-2026-12-01) — **no change**
 
 ## Findings
 - **Band width is ~90% a function of the median — and that's mostly correct.**
@@ -7231,3 +7232,47 @@ QB and TE are untouched.
 **Gotcha found along the way.** A fixed trailing-16 tier (the blend's) does not
 carry xFP. A trailing-5 tier does. The two corrections live on different
 populations on purpose.
+
+
+## Backup RB elevation, revisited after week 12: the promotion fired, the question was already closed (2026-12-01)
+
+**Prompt.** 2026 week 12 main slate: Bhayshul Tuten (JAX RB1) out, and the
+board showed Chris Rodriguez Jr. at `depth_rank` 2, 9.35 points, with the backs
+behind him at 0.8 / 0.2. It read as "the injured starter's work went
+unallocated". The user faded the board on him and he scored **21.8**.
+
+**The symptom was mostly the display.** The promotion did fire. Rodriguez was
+5.4 on the Tuesday board (before the Friday designation) and 9.35 after it,
+which is `promotion_multiplier` for an RB2 into RB1: x1.25 (discount undone)
+x1.42 (`PROMOTION_INTO_STARTER`) = x1.775. `depth_rank` on a published row is
+the chart's rank, not `effective_rank`, so a promoted starter still reads "2".
+Not changed: the NFL-API `out` pool rule re-applies the promotion from the
+stored chart rank, so storing the effective rank there would promote twice.
+
+**The rule the prompt asked for is a measured failure.** "Hand the starter's
+volume to the next back" is the *Vacated opportunity* entry (2026-11-16):
+priced as the full job it projected 17.1 against an actual 13.2 (MAE 9.64 vs
+the board's 7.89, corr −0.10); fitted, it lost out of sample on both folds
+(touched RB MAE +0.362, 90% [+0.090, +0.661]). Not re-run: weeks 11-12 add a
+handful of RB2-into-RB1 cases to the 87 behind that split, whose MAE interval
+was [−0.394, +0.349] — more rows of the same size cannot resolve it.
+
+**The prospective check the 11-16 entry owed.** x1.42 shipped as a judgment
+call with the condition "if promoted RB2s are now over-projected, it comes out".
+Live boards (final pre-kickoff rows, actuals from nflverse half-PPR; week 10's
+board predates stored depth ranks, so weeks 11-12 only):
+
+| week | team | promoted RB2 | board | actual |
+|---|---|---|--:|--:|
+| 12 | GB | Kaleb Johnson | 7.0 | 3.7 |
+| 12 | JAX | Chris Rodriguez Jr. | 9.4 | 21.8 |
+| 12 | KC | Emmett Johnson | 18.6 | 17.6 |
+
+n=3: mean board 11.7, mean actual 14.4. Still under, not over, so the condition
+for removing x1.42 is not met; n=3 decides nothing else. Same bimodal shape as
+before (3.7 to 21.8).
+
+**Verdict: no change.** Nothing in roles.py moves. The board's level for a
+promoted RB2 stays below his mean on purpose (right skew; #31), and the user's
+situational read — 58% field ownership agreed with them — remains the extra
+information. Keep accumulating the live table; revisit at ~20 cases.
