@@ -27,7 +27,16 @@ dependencies = [
     # and in NFL-API together.
     "pyarrow>=7.0.0,<18",
     "scikit-learn",
-    "tensorflow",
+    # Capped for the same reason as pyarrow. The projections job pip-installs
+    # TensorFlow fresh on every start (the NFL-API image does not carry it), so
+    # each new release reaches production unannounced. tensorflow 2.22.0 and
+    # grpcio 1.86.0 both shipped 2026-11-30; every run after that died with
+    # exit 139 (SIGSEGV) about two minutes in, a native crash that skips the
+    # job's error handler and leaves its status row "running". The last good
+    # run (2026-11-30 00:13 UTC) predates both. No week 13 board was published
+    # until this cap. Lift it by testing the newer pair in the job's image.
+    "tensorflow<2.22",
+    "grpcio<1.86",
     "joblib",
     "tqdm",
     "requests",
