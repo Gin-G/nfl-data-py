@@ -351,17 +351,30 @@ def week_frame(ds, trained, season, week, ros, dc, sch, played, teams_playing,
     preseason = proj._is_preseason()
     weights = blend_mod.weights_for_mode(preseason)
 
-    rows, stat_idx = [], []
+    # Production (2026-11-20 on) also reads each player's regular-season points
+    # for the top-tier blend key (form16) and the xFP volume correction (form5 +
+    # this season's targets/carries). Same id-then-name lookup as the last row.
+    from nfl_projections import volume
+    from nfl_projections.utils import regular_games
+    hist = proj.history
+    rec = hist[(pd.to_numeric(hist.season, errors="coerce") >= season - 1)
+               & (hist.week != "AVG")].sort_values(["season", "week"])
+    games_id = dict(tuple(rec.groupby("player_id")))
+    games_nm = dict(tuple(rec.groupby("_norm_name")))
+
+    rows, stat_idx, game_frames = [], [], []
     for name, position, team, pid, _player in live:
         if pid and pid in has_id:
             if pid not in last_id.index:
                 continue                      # history, but none of it recent
             stat_row, n_games = last_id.loc[pid], int(counts_id[pid])
+            games = games_id.get(pid)
         else:
             key = normalize_player_name(name)
             if key not in last_nm.index:
                 continue
             stat_row, n_games = last_nm.loc[key], int(counts_nm[key])
+            games = games_nm.get(key)
         if n_games < 2:
             continue                          # routed to the rookie prior
         role = proj.depth_analyzer.get_player_role(name, team, pid)
@@ -377,6 +390,7 @@ def week_frame(ds, trained, season, week, ros, dc, sch, played, teams_playing,
             "out_prac": out_prac.get((team, position), ()),
         })
         stat_idx.append(stat_row)
+        game_frames.append(games)
 
     zf = pd.DataFrame(zeroed, columns=["player_name", "position", "team", "player_id"])
     zf["season"], zf["week"] = season, week
@@ -391,9 +405,25 @@ def week_frame(ds, trained, season, week, ros, dc, sch, played, teams_playing,
                                           teams=out.team.values)
     out["net"] = model_mod.predict_batch(trained, input_df)["fanduel_fantasy_points"].values
 
+    form16, vol = [], []
+    for p, g in zip(out.position, game_frames):
+        reg = (regular_games(g).sort_values(["season", "week"])
+               if g is not None and not preseason and "fanduel_fantasy_points" in g.columns
+               else None)
+        form16.append(None if reg is None else blend_mod.tier_form(reg["fanduel_fantasy_points"]))
+        if reg is None or not volume.ENABLED:
+            vol.append(None)      # production skips the correction AND its max(0, .)
+            continue
+        f5 = blend_mod.tier_form(reg["fanduel_fantasy_points"], 5)
+        this = reg[pd.to_numeric(reg["season"], errors="coerce") == season]
+        vol.append(volume.adjustment(p, f5, volume.xfp_prior(p, this)))
+    out["form16"], out["vol_adj"] = form16, vol
     out["blended"] = [
-        blend_mod.blend_value(n, f, p, weights=weights, n_games=g)
-        for n, f, p, g in zip(out.net, out.form, out.position, out.n_form_games)
+        blend_mod.blend_value(n, f, p, weights=weights, n_games=g, form16=t)
+        if v is None
+        else max(0.0, blend_mod.blend_value(n, f, p, weights=weights, n_games=g, form16=t) + v)
+        for n, f, p, g, t, v in zip(out.net, out.form, out.position, out.n_form_games,
+                                    out.form16, out.vol_adj)
     ]
     out["role_mult"] = [roles.per_game_role_multiplier(p, r)
                         for p, r in zip(out.position, out.rank_raw)]

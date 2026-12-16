@@ -7334,3 +7334,54 @@ roles.py) with the 2026 live rows as a holdout, and ship only if it clears the
 standard yardstick. Open candidate, not tested anywhere in this file: a QB
 change shifting target shares (user's read on Fannin wk14: Sanders replacing
 Watson and targeting the TE more).
+
+## RB2-into-RB1 factor re-fit through week 14: x1.42 stays (2026-12-16)
+
+Follow-up to the entry above, which found promoted RB2s under-projected by
+~6 on the live boards and called for a re-fit on the production chain.
+
+**Harness repair first.** `promotion_endtoend.py` no longer reproduced
+production: `verify()` failed on 2025 wk10 (10 of 57 over 0.05, worst 2.2,
+including un-promoted players). Two production changes from 2026-11-20 were
+missing from its batched path: the top-tier blend key (`form16`, 6790f85) and
+the xFP volume correction (b75b03b). Both added to `week_frame`; verify is back
+to **0 of 57 / 0 of 60 over 0.05, worst 0.000** on 2025 wk10 and 2026 wk8.
+Dataset rebuilt to 2026 wk14; 2026 caches refreshed (stale copies in
+`_cache/stale_2026-12-16/`). 10,135 scored player-weeks, 32 weeks, the cached
+5-seed history models.
+
+**Grid** (`experiments/promotion_into_starter_grid.py 11`): only the RB2 whose
+RB1 is out is re-priced, `round(blended * role_mult * lift * f, 1)`; every
+other row keeps the shipped arm. Fit = 2025 + 2026 wk<11 (90 rows); holdout =
+2026 wk11-14 (14 rows), the weeks behind the live complaint.
+
+| factor | fit MAE | fit bias | holdout MAE | holdout bias | holdout median err |
+|--:|--:|--:|--:|--:|--:|
+| 1.00 | 6.959 | +4.67 | 6.771 | +2.60 | +3.10 |
+| 1.20 | 6.824 | +3.46 | 6.464 | +0.99 | +1.25 |
+| **1.42** | **6.813** | +2.12 | 6.500 | **-0.76** | -0.65 |
+| 1.60 | 6.946 | +1.03 | 6.857 | -2.19 | -2.00 |
+| 1.80 | 7.170 | -0.18 | 7.450 | -3.78 | -3.20 |
+| 2.00 | 7.604 | -1.40 | 8.407 | -5.38 | -4.40 |
+
+1.42 is the fit-window minimum and within noise of the holdout minimum
+(1.20, -0.036 [-0.513, +0.600]); every factor >= 1.8 is worse with intervals
+excluding zero on the full sample. RB top-12 overlap does not move. On the
+holdout the shipped factor is slightly OVER, not under.
+
+**So why did the live table read +6?** Three things the production-chain view
+separates and the live table mixed:
+1. Weeks 4-11 of the live "friday" rows predate x1.42 (shipped 2026-11-16).
+2. The live table found promotions by trailing usage, not the depth chart; some
+   (Wilson wk4, Allen wk4-5) were not RB2 on the chart, so `roles.py` never
+   treated them as promoted.
+3. Its "gameday" half (19 rows, +5.6) is late news the board never had: a
+   Friday-Questionable RB1 who sat (Swift wk14 -> Monangai 6.7 live, 13.0 in the
+   harness, which reads the final report).
+
+**Verdict: no change; `PROMOTION_INTO_STARTER["RB"]` stays 1.42.** The live
+under-projection of promoted backs is a news-timing problem, not a factor
+problem. Where it bites - a Questionable starter on Friday - the lever is the
+optimizer's `pool` "Name:out" on Sunday, which re-applies the promotion.
+Untested idea for later: partial promotion weight for a Friday-Questionable RB1
+(must be measured against Q players who play; not tried).
