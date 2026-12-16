@@ -7276,3 +7276,61 @@ before (3.7 to 21.8).
 promoted RB2 stays below his mean on purpose (right skew; #31), and the user's
 situational read — 58% field ownership agreed with them — remains the extra
 information. Keep accumulating the live table; revisit at ~20 cases.
+
+## Promoted RB2s on the live board, weeks 2-14, and the "hot streak" check (2026-12-16)
+
+**Prompt.** Week 14: Sampson (Judkins OUT Friday) 8.4 vs 13.1 actual, Monangai
+(Swift OUT Sunday) 6.7 vs 15.7. The 12-01 entry kept x1.42 with a live table of
+n=3 and "revisit at ~20". The user also suspected the board inflates RBs off a
+recent big game (Hubbard wk13, Emmett Johnson wk14).
+
+Harness: `experiments/live_promotion_and_spike.py 2026 14` (read-only; latest
+published run per week, rows computed after the team's gameday excluded, FD
+half-PPR via `fanduel_points_from_stats`). Promotion is identified **without
+the board's depth chart**: the team's RB1 is the most carries+targets over his
+prior 3 games, he has no stat line that week, and the promoted back is the next
+by the same trailing usage. `friday` = RB1 was report_status Out (the board
+knew; the promotion multiplier fired); `gameday` = he was not, so the board
+could not know.
+
+| group | n | board | actual | err (actual-board) | 95% boot CI | other RBs, same board range |
+|---|--:|--:|--:|--:|--:|--:|
+| friday | 15 | 7.3 | 13.3 | **+5.97** | [+2.65, +9.54] | +1.45 [+0.88, +2.05], n=561 |
+| gameday | 19 | 6.0 | 11.5 | +5.56 | [+2.17, +9.46] | +1.66 [+1.09, +2.26], n=472 |
+| all | 34 | 6.6 | 12.3 | +5.74 | [+3.32, +8.29] | +1.41 [+0.87, +1.98], n=594 |
+
+Friday median error is +4.7 (the 12-01 entry's "below the mean on purpose,
+right skew" does not cover it: the median is under too). The gameday rows are
+expected - the board was never told - and are a game-day-news problem, not a
+roles.py one. The friday rows are the ones that matter: **with x1.775 applied,
+promoted RB2s still finish ~4.5 points above where comparable RBs do.** The
+backtest that set x1.42 (2018-23 fit, 2024-25 test, usage not points) and the
+vacated-opportunity failure (11-16) both predate any live evidence; this is the
+first live sample that separates from the control. n=15, and the candidate
+list includes noise (returning starters ranked "2" by trailing usage, e.g.
+Swift wk6-7), so it is a reason to re-fit, not a number to ship.
+
+**Hot streak: not seen.** Error on spike = last game minus earlier 2026 mean
+(>= 3 prior games), live boards weeks 2-14:
+
+| pos | n | slope | 95% CI | top-decile spike err | all |
+|---|--:|--:|--:|--:|--:|
+| QB | 232 | +0.118 | [-0.004, +0.242] | +4.64 (n=24) | +2.02 |
+| RB | 623 | -0.067 | [-0.165, +0.032] | +0.45 (n=63) [-1.45, +2.58] | +1.60 |
+| WR | 999 | -0.076 | [-0.157, +0.002] | +1.06 (n=100) | +1.55 |
+| TE | 542 | +0.017 | [-0.076, +0.116] | +0.40 (n=55) | +0.70 |
+
+RB and WR lean the direction of the 2026-10 backtest finding (the board chases
+one-week spikes) but neither interval excludes zero; at n=63 top-decile RBs the
+check is inconclusive, not a no. Hubbard wk13 and E. Johnson wk14 are
+anecdotes inside a null.
+
+**Side note, live-board bias.** Every RB group is under-projected on these live
+boards (+1.4 to +1.7 for the controls), separate from promotion.
+
+**Verdict.** No board change today. Next: re-fit the RB promotion factor on
+points through `promotion_endtoend.py` (2025+ is the harness that runs
+roles.py) with the 2026 live rows as a holdout, and ship only if it clears the
+standard yardstick. Open candidate, not tested anywhere in this file: a QB
+change shifting target shares (user's read on Fannin wk14: Sanders replacing
+Watson and targeting the TE more).
