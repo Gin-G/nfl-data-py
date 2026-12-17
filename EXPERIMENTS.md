@@ -7385,3 +7385,60 @@ problem. Where it bites - a Questionable starter on Friday - the lever is the
 optimizer's `pool` "Name:out" on Sunday, which re-applies the promotion.
 Untested idea for later: partial promotion weight for a Friday-Questionable RB1
 (must be measured against Q players who play; not tried).
+
+## Upside flags: which "what changed this week" signals find overachievers (2026-12-16)
+
+**Prompt.** The user: the board only has to be close enough to spot value and
+overpays; nobody projects JSN 38.6 or Hubbard 38.5. What they want is spots
+where a player can overachieve, accepting that upside sometimes misses for
+everyone. Built `nfl_projections/upside.py` (display only, like
+`opportunity.py`) and tested each flag before deciding how the sheet shows it.
+
+Harness: `experiments/upside_flags_backtest.py`. Board = the production weekly
+chain (`promo_e2e_history.parquet` `shipped`, verified exact), 2025 wk3-18 +
+2026 wk3-14, players projected >= 4: 5,235 player-weeks, 32 weeks. Flags from
+trailing usage (team's last 4 games, strictly before the week) and an out-set:
+*friday* = injury report Out/Doubtful + not on his team's weekly roster as
+ACT/INA; *gameday* adds roster INA. Outcome **boom** = actual >= 1.5x board and
++6 (base rate 21.0%); expected rates from the same position x board-quintile
+cell, so a flag gets credit only over players projected the same. Week-cluster
+bootstrap, 90% intervals; "wks+" = share of weeks the flagged group beat its
+expected boom count.
+
+| flag | n | boom | expected | lift [90% CI] | bust / exp | resid / exp | wks+ |
+|---|--:|--:|--:|--|--|--|--:|
+| next_up (friday) | 132 | 27.3% | 22.7% | +4.6% [-1.9, +11.9] | 18.9 / 23.7 | +2.84 / +1.71 | 54% |
+| next_up (gameday) | 159 | 30.2% | 22.5% | **+7.7% [+1.3, +14.6]** | 20.1 / 23.8 | +3.28 / +1.67 | 63% |
+| volume_td_gap >= 3 | 254 | 27.2% | 23.8% | +3.3% [-1.2, +7.4] | **16.1 / 21.8** | +2.41 / +1.75 | 54% |
+| steps_up (not leader) | 84 | 16.7% | 17.9% | -1.2% [-6.8, +4.0] | 29.8 / 27.3 | +1.27 / +1.41 | 42% |
+| vacated targets >= 15% | 386 | 20.5% | 20.6% | -0.2% [-4.0, +3.4] | 19.4 / 23.5 | +1.64 / +1.29 | 50% |
+| QB change (WR/TE) | 222 | 11.7% | 19.7% | **-8.0% [-11.2, -4.5]** | 25.2 / 25.2 | -0.00 / +1.20 | 20% |
+
+2026 alone agrees in sign everywhere except vacated targets, which was
+negative (-8.8% [-11.7, -5.4], n=148).
+
+**Reading.**
+- The promoted starter is the real upside spot, and more so with game-day
+  news: the board prices him near his median (previous entry: x1.42 is
+  MAE-right), and the right tail is what it leaves.
+- Volume-without-TDs is a lean, mostly through fewer busts. Consistent with
+  `opportunity.volume_td_gap`.
+- **Freed-up targets are not an upside signal** (the week-14 Nico read was an
+  anecdote).
+- **A QB change is a fade for that team's receivers.** Booms are 8 points
+  below expectation and it was positive in 1 week of 5. Fannin wk14 (Sanders
+  favouring the TE) is the exception the flag must not hide, so it is printed
+  as a caution, not dropped.
+- Even the best flag beats its expected boom rate in only ~55-65% of weeks:
+  this is a rate edge, not a call.
+
+**Shipped (display only).** `upside.labels` tags next_up `[upside]`,
+TD-gap `[lean up]`, QB change on WR/TE `[caution]`, the rest `[info]`;
+`upside_score` is a sort key, never a projection term. `scripts/upside_sheet.py
+<season> <week> [--csv FanDuel.csv] [--own file ...] [--out "Name" ...]` joins
+the live board, injury report + ESPN outs, salary/pts-per-$1k, ownership files
+and schedule game/team totals (display), writes
+`~/.local/share/nfl-upside/<season>_w<week>.csv`. `--out` covers news no feed
+carries yet (Irving's retirement, wk15) and changes availability only.
+`tests/test_upside.py`: leakage, promotion logic, NaN rows carry no flag (a
+real bug caught on the first live run), rename invariance.
