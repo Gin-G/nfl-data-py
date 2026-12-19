@@ -7467,3 +7467,36 @@ Observation, not a test. Logged so the next change has a reason on file.
   Untested idea: when the RB1 is out, give the next back a share of the
   vacated volume instead of a multiple of his own form. It needs the
   promotion_endtoend harness before anything ships.
+
+## Cash ownership: projected vs actual, first look (2026-12-19)
+
+The data lives outside the repo in `~/.local/share/nfl-ownership/`
+(actual_cash.csv, own{W}_jeff_vs_fbg.csv, own{W}_fbg_sat.csv).
+- **Actuals:** FantasyGuru's Monday Cash Game Review gives FanDuel 50/50
+  ownership in prose for about 8 players a week, mostly as ranges ("over 85").
+  Wk11 and wk14 come from the review; wk13 from the user's own contest.
+- **Wk14, actual vs Jeff Friday vs Footballguys Saturday:**
+
+  | Player | Actual | Jeff | Footballguys |
+  |---|---|---|---|
+  | Tate | >95 | 55 | 18.8 |
+  | Goff | >85 | 28 | 20.5 |
+  | St. Brown | >80 | 33 | 21.3 |
+  | Monangai | >70 | not listed | 2.7 (Swift out Sunday) |
+  | Panthers D | >40 | — | 13.2 |
+  | Sampson | 20 | — | 0.8 |
+  | Kelce | 15 | 8 | 7.2 |
+  | Corum | <10 | — | 17.2 |
+
+- **Reading:** both sources are tournament-scale numbers. Cash chalk runs
+  3–5x higher, and the most-projected player at each position goes 80–95%.
+  Rank order carries the information; the levels don't. Sunday news (Monangai,
+  St. Brown after Gibbs was ruled out) creates chalk that no Friday number sees.
+  n is tiny, so nothing is fitted yet.
+- **Plan (user's idea):** an own-ownership model. Inputs: salary,
+  board value, position value rank, the next-up flag, Jeff's core-4
+  membership, and implied team total and spread.
+- **On using Vegas lines here:** that is allowed for this target because it
+  models what the field does, not player points. It never feeds `/projections`
+  or a points edge test. Fit only once several weeks of actuals exist; until
+  then, record a prospective chalk call each week and score it Monday.
