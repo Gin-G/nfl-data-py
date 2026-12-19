@@ -7454,15 +7454,16 @@ Observation, not a test. Logged so the next change has a reason on file.
   "FanDuel CSV", matched by name + position). That gave 8 extra outs this week.
   With the fix, Tampa's next up is Sean Tucker. Availability only; no
   projection changes.
-- **A starter who leaves the depth chart without a designation promotes nobody.**
-  Bucky Irving retired midweek. The board zeroed him because he dropped off the
-  depth chart, but he carried no injury designation and Tucker stayed depth 2.
-  So no promotion fired, and `Name:out` on the optimizer has nothing to move.
-  Tucker priced 2.3 at $4,700 against Irving's 89% carry share over the last
-  4 games. Jeff Mans projected him at 58% FanDuel ownership.
-  Even if the promotion had fired, it multiplies the backup's *own* history,
-  and Tucker's own history is near zero. That is the same structural reason
-  promoted RB2s ran about 6 points under (see the 2026-12-16 entries).
-  Untested idea: when the RB1 vanishes, give the next back a share of the
+- **The promotion fires, but it scales up the backup's own tiny history.** Bucky
+  Irving (personal matters per reports; officially "Out, ankle" on the Friday
+  report) was zeroed by the designation, and the RB2-into-RB1 promotion did run:
+  Tucker went from 1.3 to 2.3 between runs. But ×1.42 times his own near-zero
+  history is still 2.3 at $4,700, against Irving's 89% carry share over the last
+  4 games. Jeff Mans projected Tucker at 58% FanDuel ownership.
+  This is the same structural reason promoted RB2s ran about 6 points under
+  (see the 2026-12-16 entries).
+  (An earlier version of this note said no promotion fired because Irving had
+  no designation. That was wrong: he was listed Out.)
+  Untested idea: when the RB1 is out, give the next back a share of the
   vacated volume instead of a multiple of his own form. It needs the
   promotion_endtoend harness before anything ships.
