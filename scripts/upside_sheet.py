@@ -72,6 +72,19 @@ def out_set(season, week, use, extra_names):
     return src
 
 
+FD_OUT = {"O", "D", "IR", "NA"}
+
+
+def csv_outs(slate, use):
+    """FanDuel's own injury flag (O/D/IR/NA) as an out source: it carries IR
+    moves the free feeds miss (Gainwell, 2026 wk15). Matched by name+position."""
+    keys = {(names.name_key(n), p): pid
+            for n, p, pid in zip(use.name, use.position, use.player_id)}
+    hit = slate[slate["Injury Indicator"].isin(FD_OUT)]
+    return {keys[k]: "FanDuel CSV" for k in
+            zip(hit.Nickname.map(names.name_key), hit.Position) if k in keys}
+
+
 def game_context(season, week):
     """Game total and implied team total from the schedule. Display only."""
     import nflreadpy as nfl
@@ -121,6 +134,12 @@ def main():
     weekly = opportunity.load_weekly([a.season])
     use = upside.usage(weekly, a.season, a.week)
     src = out_set(a.season, a.week, use, a.out)
+    slate = None
+    if a.csv:
+        slate = pd.read_csv(a.csv)
+        slate = slate[slate.Position.isin(upside.POSITIONS)]
+        for pid, why in csv_outs(slate, use).items():
+            src.setdefault(pid, why)
     f = upside.flags(use, src.keys())
     ctx = opportunity.opportunity_context(a.season, a.week, weekly)
     f = f.merge(ctx[["player_id", "volume_td_gap"]], on="player_id", how="left")
@@ -132,9 +151,7 @@ def main():
     gc = game_context(a.season, a.week)
     d = d.merge(gc, on="team", how="left")
 
-    if a.csv:
-        slate = pd.read_csv(a.csv)
-        slate = slate[slate.Position.isin(upside.POSITIONS)]
+    if slate is not None:
         m = names.attach_board(slate, d.reset_index(drop=True),
                                ["player_id"], slate_name="Nickname", slate_team="Team",
                                slate_pos="Position")

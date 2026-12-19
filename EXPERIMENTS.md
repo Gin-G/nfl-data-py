@@ -7442,3 +7442,27 @@ and schedule game/team totals (display), writes
 carries yet (Irving's retirement, wk15) and changes availability only.
 `tests/test_upside.py`: leakage, promotion logic, NaN rows carry no flag (a
 real bug caught on the first live run), rename invariance.
+
+## Week 15 live: two gaps the upside sheet exposed (2026-12-19)
+
+Observation, not a test. Logged so the next change has a reason on file.
+
+- **FanDuel's CSV carries IR moves the free feeds miss.** Kenny Gainwell (TB)
+  was on IR in the FanDuel export but in neither the nflverse report nor ESPN's
+  feed. The sheet then named him Tampa's "next up". Fix: `scripts/upside_sheet.py`
+  now counts the CSV's `Injury Indicator` in {O, D, IR, NA} as out (source
+  "FanDuel CSV", matched by name + position). That gave 8 extra outs this week.
+  With the fix, Tampa's next up is Sean Tucker. Availability only; no
+  projection changes.
+- **A starter who leaves the depth chart without a designation promotes nobody.**
+  Bucky Irving retired midweek. The board zeroed him because he dropped off the
+  depth chart, but he carried no injury designation and Tucker stayed depth 2.
+  So no promotion fired, and `Name:out` on the optimizer has nothing to move.
+  Tucker priced 2.3 at $4,700 against Irving's 89% carry share over the last
+  4 games. Jeff Mans projected him at 58% FanDuel ownership.
+  Even if the promotion had fired, it multiplies the backup's *own* history,
+  and Tucker's own history is near zero. That is the same structural reason
+  promoted RB2s ran about 6 points under (see the 2026-12-16 entries).
+  Untested idea: when the RB1 vanishes, give the next back a share of the
+  vacated volume instead of a multiple of his own form. It needs the
+  promotion_endtoend harness before anything ships.
