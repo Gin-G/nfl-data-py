@@ -7565,3 +7565,34 @@ Caveats:
   counts as that week's QB.
 - `RETURNING?` can fire for a player who was cut or traded, which is why it
   carries the question mark.
+
+### Week 15 cash ownership from the FantasyGuru Cash Game Review (2026-12-21)
+
+| Player | Jeff Fri | FBG Sat | Actual cash |
+|---|---|---|---|
+| Tucker | 58 | 38.2 | >90 |
+| Corum | 38 | 21.9 | >80 |
+| McBride | 36 | 13.7 | >75 |
+| Chase | 44 | 20.9 | >60 (user's 50/50: 65) |
+| Tate | 29 | 16.1 | >40 |
+| Coleman | — | — | <20 |
+| Bryant | — | — | <10 |
+
+The cash chalk defense was the Saints; no number was given.
+
+- **Rank order on the top five:** both sources score Spearman 0.70. Jeff missed
+  Corum (3rd vs 2nd). Footballguys missed McBride (5th vs 3rd).
+- **Scale:** cash chalk ran about 1.6–2.2x Jeff and about 2.4–5.5x
+  Footballguys. This matches wk14.
+- **The prospective chalk call:**
+  - Hits: Tucker, McBride, Chase, Hubbard.
+  - Misses: Ward, called 25–50, came in at 11. Corum, called 25–50, came in
+    above 80. That is the biggest miss: a Sunday "automatic lock" from Jeff
+    on the radio that no Friday number saw.
+  - Tate is unclear, since ">40" overlaps the 50–80 call.
+- **The review's own lineup scored 150.86.** It was the chalk plus Coleman,
+  Bryant and the WAS D, and it went 6–9 in their contests, missing the cash
+  line in some by about 2. The user's 50/50 payline was 145.76.
+- **One more data point for the new opportunity column:** Coleman got 10
+  carries with RJ Harvey back. The column, run before kickoff, showed
+  11.2 opportunities/game with Harvey vs 20.8 without.
