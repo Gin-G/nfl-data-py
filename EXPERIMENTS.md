@@ -7525,3 +7525,10 @@ both projections.
   Young 8.6, McMillan 9.7 and Hubbard, plus Fannin 9.4 and the NO D at 5.8.
   Ours faded Tucker for Hurst (21.3 vs 2.4) and lost about 19 points there.
 - n=1 slate. Logged; nothing fitted.
+- **Cash, same week:** 120.26 against a 50/50 payline of 145.76. Our cash
+  ownership in the 50/50 was Tucker 90, Chase 65, Hubbard 13, Ward 11 and 3–7
+  for everyone else. The prospective chalk call hit three of the four players
+  we can check (Tucker, Chase, Hubbard). It missed Ward high: called 25–50,
+  actual 11. That makes three logged cash weeks, all missed (wk11 −17,
+  wk13 −31, wk15 −25). In each, only two or three of our players overlapped
+  the field.
