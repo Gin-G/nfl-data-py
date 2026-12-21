@@ -15,6 +15,10 @@ Inputs, each optional except the board:
              changes who is *available*, never anyone's projection.
   --csv      FanDuel players list: salary, points per $1k, slate filter
   --own      any CSV with a name column and numeric ownership column(s)
+The opportunity column: recent targets per game (last 3 team games, "-" =
+did not play), carry share for RBs, targets/game in games thrown by the QB
+expected to start (LOW n under 3 games), and a teammate back from an absence
+who blurs the room. Display only, like everything here.
 Writes ~/.local/share/nfl-upside/<season>_w<week>.csv and prints the sheet.
 """
 import argparse
@@ -143,10 +147,13 @@ def main():
     f = upside.flags(use, src.keys())
     ctx = opportunity.opportunity_context(a.season, a.week, weekly)
     f = f.merge(ctx[["player_id", "volume_td_gap"]], on="player_id", how="left")
+    f = f.merge(upside.share_view(weekly, a.season, a.week, src.keys()),
+                on="player_id", how="left")
 
     d = board.merge(f.drop(columns=["team", "position"]), on="player_id", how="left")
     d["flags"] = upside.labels(d)
     d["score"] = upside.upside_score(d)
+    d["opportunity"] = [upside.opportunity_note(r) for _, r in d.iterrows()]
     d["out_source"] = d.player_id.map(src)
     gc = game_context(a.season, a.week)
     d = d.merge(gc, on="team", how="left")
@@ -172,8 +179,8 @@ def main():
     cols = ["player_name", "team", "opp", "projected_points"]
     cols += ["Salary", "pts_per_k"] if a.csv else []
     cols += [c for c in show.columns if c.startswith("own_")]
-    cols += ["team_total", "flags"]
-    pd.set_option("display.width", 250, "display.max_colwidth", 80)
+    cols += ["team_total", "opportunity", "flags"]
+    pd.set_option("display.width", 320, "display.max_colwidth", 90)
     print(f"Board run computed {board.computed_at.max()} | {len(src)} players out "
           f"({pd.Series(src).value_counts().to_dict()})")
     for pos in upside.POSITIONS:

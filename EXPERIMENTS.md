@@ -7532,3 +7532,36 @@ both projections.
   actual 11. That makes three logged cash weeks, all missed (wk11 −17,
   wk13 −31, wk15 −25). In each, only two or three of our players overlapped
   the field.
+
+## Upside sheet: opportunity column, split by QB and by who's in the room (2026-12-21)
+
+Added at the user's request. The user's first read is opportunity share, not box
+score. **Display only.** Nothing is backtested as an edge, and nothing enters a
+flag, the score or the board.
+
+`upside.share_view` gives each skill player:
+- recent targets per game over the team's last 3 games;
+- carry share;
+- targets per game in the current consecutive stint of the QB expected to
+  start. That QB is the most recent attempts leader who is not out. Fewer than
+  3 games is marked LOW n, and the QB's whole-season figure is shown alongside.
+
+It also shows the same-position teammate whose presence moves the player's
+carries + targets per game the most, with and without him. Separately, it flags
+a teammate who is missing from recent games but not listed out, as `RETURNING?`.
+
+Checked against the user's examples, using data before wk15:
+- **Fannin:** 7/9/7, 8.0 targets/game with Sanders this stint (n=2, LOW n).
+  The full season with Sanders, including a wk9 start, gives 6.0. The user
+  expected about 8 and he got 7.
+- **Coleman:** 11.2 opportunities/game with RJ Harvey active (n=4) vs 20.8
+  without (n=5). That's the "lock with Harvey out, coin flip with him back"
+  read, in numbers.
+- For a next-up player (Tucker), the note now shows the team share that opened
+  up (carries) instead of only his own small history.
+
+Caveats:
+- "Who started" is the attempts leader, so a starter knocked out early still
+  counts as that week's QB.
+- `RETURNING?` can fire for a player who was cut or traded, which is why it
+  carries the question mark.

@@ -97,3 +97,76 @@ def test_flags_do_not_depend_on_who_the_players_are():
     pd.testing.assert_frame_equal(f1.sort_values(key).reset_index(drop=True),
                                   f2.sort_values(key).reset_index(drop=True))
     assert list(upside.labels(f1.sort_values(key))) == list(upside.labels(f2.sort_values(key)))
+
+
+def _qb_switch():
+    """AAA: QB a1 starts wk1-3, is out; b1 starts wk4-5. w1's targets jump with b1.
+    RB r9 carried 60% wk1-2, missed wk3-5 (back this week); r1 carried in his absence."""
+    rows = []
+    for w in range(1, 6):
+        qb = ("a1", "A One") if w <= 3 else ("b1", "B One")
+        rows += [(2026, w, "AAA", "QB", *qb, 0, 1, 35),
+                 (2026, w, "AAA", "WR", "w1", "W One", 4 if w <= 3 else 9, 0, 0),
+                 (2026, w, "AAA", "WR", "w2", "W Two", 8, 0, 0),
+                 (2026, w, "AAA", "RB", "r1", "R One", 2, 8 if w <= 2 else 18, 0)]
+        if w <= 2:
+            rows.append((2026, w, "AAA", "RB", "r9", "R Nine", 2, 12, 0))
+    return _weekly(rows)
+
+
+def test_share_view_splits_by_the_qb_expected_to_start():
+    v = upside.share_view(_qb_switch(), 2026, 6, {"a1"}).set_index("player_id")
+    w1 = v.loc["w1"]
+    assert w1.qb_now == "B One" and w1.recent_tgts == "4/9/9"
+    assert w1.qb_games == 2 and w1.tgt_pg_qb == 9 and w1.qb_low_n
+    assert abs(w1.tgt_pg_l3 - 22 / 3) < 1e-9
+    assert v.qb_now.dtype == object and v.returning.dtype == object
+
+
+def test_share_view_never_sees_the_week_it_is_for():
+    w = _qb_switch()
+    extra = _weekly([(2026, 6, "AAA", "WR", "w1", "W One", 30, 0, 0)])
+    a = upside.share_view(w, 2026, 6, {"a1"})
+    b = upside.share_view(pd.concat([w, extra]), 2026, 6, {"a1"})
+    pd.testing.assert_frame_equal(a, b)
+
+
+def test_share_view_flags_a_returning_back():
+    v = upside.share_view(_qb_switch(), 2026, 6, set()).set_index("player_id")
+    r1 = v.loc["r1"]
+    assert r1.returning == "R Nine" and abs(r1.returning_sh - 0.6) < 1e-9
+    assert abs(r1.sh_with_ret - 0.4) < 1e-9
+    assert abs(r1.car_sh_l3 - 1.0) < 1e-9
+    # listed out -> not returning
+    v2 = upside.share_view(_qb_switch(), 2026, 6, {"r9"}).set_index("player_id")
+    assert v2.loc["r1"].returning is None
+    note = upside.opportunity_note(r1.to_dict() | {"position": "RB"})
+    assert "car 100%" in note and "RETURNING? R Nine (car 60%" in note
+
+
+def test_share_view_does_not_depend_on_who_the_players_are():
+    w = _qb_switch()
+    ren = {p: f"z{i}" for i, p in enumerate(sorted(w.player_id.unique()))}
+    w2 = w.assign(player_id=w.player_id.map(ren), player_display_name="X")
+    a = upside.share_view(w, 2026, 6, {"a1"}).drop(columns=["qb_now", "returning", "split_mate"])
+    b = upside.share_view(w2, 2026, 6, {ren["a1"]}).drop(columns=["qb_now", "returning", "split_mate"])
+    b["player_id"] = b.player_id.map({v: k for k, v in ren.items()})
+    key = ["player_id"]
+    pd.testing.assert_frame_equal(a.sort_values(key).reset_index(drop=True),
+                                  b.sort_values(key).reset_index(drop=True))
+
+
+def test_share_view_with_without_split_for_a_crowded_room():
+    v = upside.share_view(_qb_switch(), 2026, 6, set()).set_index("player_id")
+    r1 = v.loc["r1"]
+    # r1: 8c+2t with r9 active (wk1-2), 18c+2t without (wk3-5)
+    assert r1.split_mate == "R Nine" and r1.n_with == 2 and r1.n_without == 3
+    assert r1.opp_pg_with == 10 and r1.opp_pg_without == 20
+    assert v.split_mate.dtype == object
+
+
+def test_opportunity_note_shows_what_opened_up_for_the_next_man():
+    row = {"position": "RB", "recent_tgts": "1/0/0", "car_sh_l3": 0.06,
+           "next_up": True, "vacated_car": 0.89, "vacated_tgt": 0.05}
+    note = upside.opportunity_note(row)
+    assert "89% of team carries open" in note and "targets open" not in note

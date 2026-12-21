@@ -178,3 +178,186 @@ def upside_score(f: pd.DataFrame) -> pd.Series:
             return -1
         return 0
     return pd.Series([one(r) for _, r in f.iterrows()], index=f.index, dtype=int)
+
+
+# --- Opportunity view ------------------------------------------------------
+# The user's first read is opportunity: targets and carries, not the box score
+# they produced. These columns show the trailing share, split by who was
+# throwing, and flag a returning teammate who blurs a backfield. All display:
+# none of it enters a flag, a score or a projection.
+SHARE_WEEKS = 3              # the team's last N games for the recent line
+LOW_N = 3                    # fewer games with this QB than this = low sample
+RETURN_MAX_RECENT = 1        # played at most this many of the recent games...
+RETURN_MIN_GAMES = 2         # ...but this many this season, at...
+RETURN_CAR_SHARE = 0.30      # ...this carry share (RB) or
+RETURN_TGT_SHARE = 0.15      # ...this target share (WR/TE) when active
+MATE_MIN_SHARE = 0.10        # a teammate counts in the room at this opp share
+SPLIT_MIN_DIFF = 3.0         # show a with/without split this many opp/game apart
+
+SHARE_COLS = ["player_id", "qb_now", "recent_tgts", "tgt_pg_l3", "tgt_sh_l3",
+              "car_sh_l3", "qb_games", "tgt_pg_qb", "tgt_sh_qb", "car_sh_qb",
+              "qb_low_n", "stint_games", "tgt_pg_stint", "returning", "returning_sh",
+              "sh_with_ret", "split_mate", "opp_pg_with", "n_with",
+              "opp_pg_without", "n_without"]
+
+
+def share_view(weekly: pd.DataFrame, season: int, week: int, out_ids=(), *,
+               weeks: int = SHARE_WEEKS) -> pd.DataFrame:
+    """Per skill player: recent targets and shares, the same split to games
+    thrown by the QB expected to start this week, and any returning teammate.
+
+    The QB of record for a team-week is that week's attempts leader. The QB
+    expected this week is the most recent QB of record who is not out."""
+    out_ids = set(out_ids or ())
+    d = _volume(weekly)
+    d = d[(d.season == int(season)) & (d.week < int(week)) & d.position.isin(POSITIONS)]
+    if d.empty:
+        return pd.DataFrame(columns=SHARE_COLS)
+    qbs = (d[d.position == "QB"].sort_values(["attempts", "player_id"])
+           .groupby(["_team", "week"]).tail(1))
+    rec = qbs.set_index(["_team", "week"])
+    d = d.join(rec.player_id.rename("qb_id"), on=["_team", "week"])
+    qb_now, stint = {}, {}
+    for team, g in qbs.sort_values("week", ascending=False).groupby("_team", sort=False):
+        live = g[~g.player_id.isin(out_ids)]
+        if len(live):
+            qid = live.player_id.iloc[0]
+            qb_now[team] = (qid, live.player_display_name.iloc[0])
+            # the current stint: his consecutive team games as QB of record,
+            # counting back from the most recent one he started
+            run = []
+            for pid_, wk in zip(g.player_id, g.week):
+                if wk > live.week.iloc[0]:
+                    continue
+                if pid_ != qid:
+                    break
+                run.append(wk)
+            stint[team] = set(run)
+
+    skill = d[d.position != "QB"].copy()
+    tw = skill.groupby(["_team", "week"]).agg(t_tgt=("targets", "sum"),
+                                              t_car=("carries", "sum"))
+    skill = skill.join(tw, on=["_team", "week"])
+    recent = (tw.reset_index()[["_team", "week"]].sort_values("week")
+              .groupby("_team").tail(weeks))
+    recent_set = set(zip(recent._team, recent.week))
+    skill["recent"] = [k in recent_set for k in zip(skill._team, skill.week)]
+
+    def shares(g):
+        tt, tc = g.t_tgt.sum(), g.t_car.sum()
+        n = g.week.nunique()
+        return (g.targets.sum() / n if n else np.nan,
+                g.targets.sum() / tt if tt else np.nan,
+                g.carries.sum() / tc if tc else np.nan)
+
+    # active-season share per player, for spotting a returning teammate
+    act = pd.DataFrame(
+        [{"player_id": pid, "_team": team, "position": pos,
+          "n_recent": int(g.recent.sum()), "n_all": g.week.nunique(),
+          "sh_tgt": shares(g)[1], "sh_car": shares(g)[2],
+          "name": g.sort_values("week").player_display_name.iloc[-1],
+          "weeks": frozenset(g.week)}
+         for (pid, team, pos), g in skill.groupby(["player_id", "_team", "position"])],
+        columns=["player_id", "_team", "position", "n_recent", "n_all", "sh_tgt",
+                 "sh_car", "name", "weeks"])
+    ret = act[~act.player_id.isin(out_ids) & (act.n_recent <= RETURN_MAX_RECENT)
+              & (act.n_all >= RETURN_MIN_GAMES)
+              & np.where(act.position == "RB", act.sh_car >= RETURN_CAR_SHARE,
+                         act.sh_tgt >= RETURN_TGT_SHARE)]
+
+    rows = []
+    for (pid, team, pos), g in skill.groupby(["player_id", "_team", "position"]):
+        g = g.sort_values("week")
+        r = g[g.recent]
+        if r.empty:
+            continue
+        by_wk = dict(zip(r.week, r.targets.astype(int)))
+        rtgt = "/".join(str(by_wk.get(w, "-"))
+                        for w in sorted(recent[recent._team == team].week))
+        t_pg, t_sh, c_sh = shares(r)
+        qid, qname = qb_now.get(team, (None, None))
+        q = g[g.qb_id == qid] if qid else g.iloc[0:0]
+        q_pg, q_sh, q_csh = shares(q) if len(q) else (np.nan,) * 3
+        st = g[g.week.isin(stint.get(team, set()))]
+        s_pg = shares(st)[0] if len(st) else np.nan
+        split = _room_split(g, act, team, pos, pid, recent_set, out_ids)
+        mates = ret[(ret._team == team) & (ret.position == pos) & (ret.player_id != pid)]
+        if len(mates):
+            m = mates.sort_values("sh_car" if pos == "RB" else "sh_tgt").iloc[-1]
+            m_sh = m.sh_car if pos == "RB" else m.sh_tgt
+            together = g[g.week.isin(m.weeks)]
+            own = shares(together)[2 if pos == "RB" else 1] if len(together) else np.nan
+            ret_name = m["name"]
+        else:
+            m_sh = own = np.nan
+            ret_name = None
+        rows.append({"player_id": pid, "qb_now": qname, "recent_tgts": rtgt,
+                     "tgt_pg_l3": t_pg, "tgt_sh_l3": t_sh, "car_sh_l3": c_sh,
+                     "qb_games": int(q.week.nunique()), "tgt_pg_qb": q_pg,
+                     "tgt_sh_qb": q_sh, "car_sh_qb": q_csh,
+                     "qb_low_n": bool(qid) and st.week.nunique() < LOW_N,
+                     "stint_games": int(st.week.nunique()), "tgt_pg_stint": s_pg,
+                     **split,
+                     "returning": ret_name, "returning_sh": m_sh,
+                     "sh_with_ret": own})
+    out = pd.DataFrame(rows, columns=SHARE_COLS)
+    for c in ("qb_now", "recent_tgts", "returning", "split_mate"):
+        out[c] = pd.Series(out[c].tolist(), index=out.index, dtype=object)
+    return out
+
+
+def _room_split(g, act, team, pos, pid, recent_set, out_ids) -> dict:
+    """The healthy same-position teammate whose presence moves this player's
+    opportunities (carries + targets per game) the most, with and without him.
+    He must be in the room now: active in the recent window or back from an
+    absence, at MATE_MIN_SHARE of the team's opportunities when active."""
+    none = {"split_mate": None, "opp_pg_with": np.nan, "n_with": 0,
+            "opp_pg_without": np.nan, "n_without": 0}
+    mates = act[(act._team == team) & (act.position == pos) & (act.player_id != pid)
+                & ~act.player_id.isin(out_ids)
+                & (np.maximum(act.sh_tgt.fillna(0), act.sh_car.fillna(0)) >= MATE_MIN_SHARE)]
+    opp = g.targets + g.carries
+    best, best_diff = none, 0.0
+    for _, m in mates.iterrows():
+        with_ = g.week.isin(m.weeks)
+        if with_.sum() < 1 or (~with_).sum() < 2:
+            continue
+        a, b = float(opp[with_].mean()), float(opp[~with_].mean())
+        if abs(a - b) > best_diff:
+            best_diff = abs(a - b)
+            best = {"split_mate": m["name"], "opp_pg_with": a, "n_with": int(with_.sum()),
+                    "opp_pg_without": b, "n_without": int((~with_).sum())}
+    return best if best_diff >= SPLIT_MIN_DIFF else none
+
+
+def opportunity_note(r) -> str:
+    """One readable cell: recent targets, the split with this week's QB, and a
+    returning teammate. Display only."""
+    if not isinstance(r.get("recent_tgts"), str):
+        return ""
+    bits = []
+    if r.get("position") == "RB" and pd.notna(r.get("car_sh_l3")):
+        bits.append(f"car {r['car_sh_l3']:.0%}")
+    bits.append(f"tgt {r['recent_tgts']}")
+    if _true(r.get("next_up")):
+        vac = [f"{r[c]:.0%} of team {k} open" for c, k in
+               (("vacated_car", "carries"), ("vacated_tgt", "targets"))
+               if pd.notna(r.get(c)) and r.get(c) >= 0.10]
+        bits.extend(vac)
+    qb = r.get("qb_now")
+    if isinstance(qb, str) and pd.notna(r.get("tgt_pg_stint")):
+        low = " LOW n" if _true(r.get("qb_low_n")) else ""
+        last = qb.split()[-1]
+        txt = f"{r['tgt_pg_stint']:.1f} tgt/g w/ {last} this stint (n={int(r['stint_games'])}{low}"
+        if r.get("qb_games", 0) > r.get("stint_games", 0) and pd.notna(r.get("tgt_pg_qb")):
+            txt += f"; {r['tgt_pg_qb']:.1f} over all {int(r['qb_games'])}"
+        bits.append(txt + ")")
+    if isinstance(r.get("returning"), str):
+        kind = "car" if r.get("position") == "RB" else "tgt"
+        own = r.get("sh_with_ret")
+        with_ = f", his {kind} {own:.0%} with him" if pd.notna(own) else ""
+        bits.append(f"RETURNING? {r['returning']} ({kind} {r['returning_sh']:.0%}{with_})")
+    if isinstance(r.get("split_mate"), str):
+        bits.append(f"opp/g with {r['split_mate']} {r['opp_pg_with']:.1f} (n={int(r['n_with'])})"
+                    f" vs without {r['opp_pg_without']:.1f} (n={int(r['n_without'])})")
+    return "; ".join(bits)
