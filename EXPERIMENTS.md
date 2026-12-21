@@ -165,7 +165,15 @@ idea again.
 - [Vacated opportunity: pricing the inherited work, and week 10 rebuilt with the scratch (2026-11-16)](#vacated-opportunity-pricing-the-inherited-work-and-week-10-rebuilt-with-the-scratch-2026-11-16) — **shipped**
 - [ESPN injury overlay: Sunday news the Friday report never carries (2026-11-16)](#espn-injury-overlay-sunday-news-the-friday-report-never-carries-2026-11-16) — **closed**
 - [The top of the board: the full pool flatters every number in this file (2026-11-19)](#the-top-of-the-board-the-full-pool-flatters-every-number-in-this-file-2026-11-19)
-- [Backup RB elevation, revisited after week 12: the promotion fired, the question was already closed (2026-12-01)](#backup-rb-elevation-revisited-after-week-12-the-promotion-fired-the-question-was-already-closed-2026-12-01) — **no change**
+- [Backup RB elevation, revisited after week 12: the promotion fired, the question was already closed (2026-12-01)](#backup-rb-elevation-revisited-after-week-12-the-promotion-fired-the-question-was-already-closed-2026-12-01) — **shipped**
+- [Promoted RB2s on the live board, weeks 2-14, and the "hot streak" check (2026-12-16)](#promoted-rb2s-on-the-live-board-weeks-2-14-and-the-hot-streak-check-2026-12-16)
+- [RB2-into-RB1 factor re-fit through week 14: x1.42 stays (2026-12-16)](#rb2-into-rb1-factor-re-fit-through-week-14-x142-stays-2026-12-16) — **shipped**
+- [Upside flags: which "what changed this week" signals find overachievers (2026-12-16)](#upside-flags-which-what-changed-this-week-signals-find-overachievers-2026-12-16) — **closed**
+- [Week 15 live: two gaps the upside sheet exposed (2026-12-19)](#week-15-live-two-gaps-the-upside-sheet-exposed-2026-12-19)
+- [Cash ownership: projected vs actual, first look (2026-12-19)](#cash-ownership-projected-vs-actual-first-look-2026-12-19)
+- [Tournament ownership: Jeff vs Footballguys vs actual, week 15 (2026-12-21)](#tournament-ownership-jeff-vs-footballguys-vs-actual-week-15-2026-12-21)
+- [Upside sheet: opportunity column, split by QB and by who's in the room (2026-12-21)](#upside-sheet-opportunity-column-split-by-qb-and-by-whos-in-the-room-2026-12-21)
+- [The field knows something the board does not: ownership as a positive signal (2026-12-21)](#the-field-knows-something-the-board-does-not-ownership-as-a-positive-signal-2026-12-21) — **shipped**
 
 ## Findings
 - **Band width is ~90% a function of the median — and that's mostly correct.**
@@ -7596,3 +7604,57 @@ The cash chalk defense was the Saints; no number was given.
 - **One more data point for the new opportunity column:** Coleman got 10
   carries with RJ Harvey back. The column, run before kickoff, showed
   11.2 opportunities/game with Harvey vs 20.8 without.
+
+## The field knows something the board does not: ownership as a positive signal (2026-12-21)
+
+Harness: `experiments/ownership_signal.py`. Nine 2026 classic slates (weeks 6-12,
+14, 15), Footballguys roster % at lock, main-slate listed players, FanDuel
+points from nflverse, eight skill slots under $56,000 (no DEF). Weeks 6-7
+ownership may not be the at-lock vintage; 8+ is.
+
+**Slope stage: passes.** (actual - board) on ownership, controlling for the
+board, players projected 4+ who played, CI clustered by week:
+
+| rows | n | slope per 1% owned | 95% CI |
+|---|--:|--:|---|
+| all | 901 | +0.143 | [+0.037, +0.249] |
+| without next-man-up cases (15%+ owned, board < 9) | 883 | +0.128 | [+0.027, +0.229] |
+| weeks 8+ | 712 | +0.185 | [+0.085, +0.285] |
+| RB | 217 | +0.301 | +-0.142 |
+| QB / WR / TE | | +0.27 / +0.11 / +0.09 | all cover zero |
+
+Adding salary as a control gives +0.109 [-0.008, +0.226]: partly the price.
+Players owned 20%+ beat the board by 4.07 a game (n=63) against ~1.3 below 10%.
+
+**Payment stage: not established.** Leave-one-week-out MAE -0.013 (4+) and
+-0.026 (8+), better in 8 and 7 of 9 weeks but tiny. Lineups scored on
+board + w x ownership, against the board alone:
+
+| w | top lineup | weeks ahead | top five | weeks ahead |
+|---|--:|---|--:|---|
+| 0.1 | +5.4 | 6 | +0.3 | 5 |
+| 0.2 | +12.4 | 8 | +4.9 | 5 |
+| 0.4 | +19.4 | 6 | +6.5 | 6 |
+| w picked leaving the week out | +15.3 (se 8.5) | 6 | +6.5 (se 3.4) | 6 |
+| ownership alone | +8.1 (se 8.3) | 6 | +2.1 | 4 |
+
+Without the next-man-up cases the week-out figure falls to +3.0 (se 5.3) and
+-1.3 for the top five. So most of the lineup gain is the promoted backup the
+board cannot price (Emmett Johnson, Tucker). **Nothing shipped.** Proposed as a
+prospective paper arm for CASH: board + 0.2 x ownership, frozen now.
+
+**The tournament preset leans the wrong way, slightly.** The fade
+(`ownership_weight` 0.057 at aggression 50) against the same ceiling build
+without it: top five -1.8 (se 0.5, 7 of 9 weeks), best of 12 -5.8 (se 3.1). Mean
+against ceiling is a wash here (+1.1, se 2.9), so the earlier 5-of-5 for mean
+does not repeat. Score is not prize money: a chalkier lineup splits its prize
+more ways, which this does not measure.
+
+**Correction to the week-15 entry above.** Footballguys' 13.1 MAE was a Saturday
+snapshot; the page was updated Sunday 16:02 GMT. At lock it is 7.9 on the same
+nine players (bias -7.4). Jeff Friday 5.5, with his Sunday updates 4.7. Jeff is
+still closer; "Footballguys runs at half" was mostly my stale copy.
+
+**Checked and dropped:** same-backfield rushing overs as an anti-correlated
+parlay leg. 634 pairs 2023-26: both over 17.5% against 16.6% if independent,
+phi +0.04 +-0.08. No rule needed.
