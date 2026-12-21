@@ -7500,3 +7500,28 @@ The data lives outside the repo in `~/.local/share/nfl-ownership/`
   models what the field does, not player points. It never feeds `/projections`
   or a points edge test. Fit only once several weeks of actuals exist; until
   then, record a prospective chalk call each week and score it Monday.
+
+## Tournament ownership: Jeff vs Footballguys vs actual, week 15 (2026-12-21)
+
+The user reported "% drafted" from a ~6,000-entry FanDuel main-slate tournament
+(stored in `~/.local/share/nfl-ownership/actual_gpp.csv`). Nine players had
+both projections.
+
+| | MAE (pts of %) | mean bias |
+|---|---|---|
+| Jeff Mans (Fri) | **5.5** | −3.1 |
+| Footballguys (Sat) | 13.1 | −13.1 |
+
+- Jeff's numbers are on tournament scale and land close to actual (Tucker
+  58 vs 54.5, Chase 44 vs 42.6). Footballguys is compressed about 2x across
+  the board. Its rank order was fine; its levels were not.
+- Both missed the same two players: Corum (Jeff 38, actual 47) and Tate
+  (29 vs 40). Both were Jeff's own core or cash plays, so his write-up probably
+  moved the field above his own number.
+- Our cash chalk call cannot be scored from a tournament. Its rank order missed
+  Corum, who we had 7th and the field had 2nd.
+- The #1 lineup (203) played the three cheapest chalk pieces (Tucker 54.5,
+  Corum 47.4, Chase 42.6). It got different with a low-owned Carolina stack:
+  Young 8.6, McMillan 9.7 and Hubbard, plus Fannin 9.4 and the NO D at 5.8.
+  Ours faded Tucker for Hurst (21.3 vs 2.4) and lost about 19 points there.
+- n=1 slate. Logged; nothing fitted.
