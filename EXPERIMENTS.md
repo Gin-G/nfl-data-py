@@ -7658,3 +7658,39 @@ still closer; "Footballguys runs at half" was mostly my stale copy.
 **Checked and dropped:** same-backfield rushing overs as an anti-correlated
 parlay leg. 634 pairs 2023-26: both over 17.5% against 16.6% if independent,
 phi +0.04 +-0.08. No rule needed.
+
+## Week 16 live: 132.2 against a 136.64 payline, and ownership projected vs actual (2026-12-28)
+
+One lineup, two contests, $6: 5th in the work league, 24th of 100 in a $1
+tournament paying 12. Ward 9.5, Hubbard 16.7, Sean Tucker 20.4, Olave 15.4,
+Metcalf 6.7, Quentin Johnston 12.4, Fannin 8.4, Jeanty 22.7, NO D 20
+(nflverse box scores; the DST is the remainder of the reported total).
+
+| call | board | actual | read |
+|---|--:|--:|---|
+| Sean Tucker over Walker | 9.4 v 18.8 | 20.4 v 15.6 | new lead role, board lagged it again |
+| Johnston over Restrepo's slot | 5.5 v 5.5 | 12.4 v 5.0 | two-game target jump after a play-caller change |
+| Metcalf over Wilson | 7.9 v 10.4 | 6.7 v 22.1 | board right; 147.6 with Wilson, over the payline |
+| alternate (Purdy, Kittle), not entered | 102.0 | 78.9 | both without the defense; board far too high |
+
+The board had the final lineup at 107.2. Chosen for role and usage, not for
+projection. One slate: anecdote, not evidence.
+
+**Ownership**, actuals from the 100-entry contest (one lineup is a full point,
+so roughly +-5 of sampling noise on a 50% player):
+
+| source | n | MAE | bias | rank corr |
+|---|--:|--:|--:|--:|
+| Jeff, Sunday morning | 10 | 9.6 | -8.4 | 0.89 |
+| Jeff, Thursday | 12 | 17.3 | -15.2 | 0.43 |
+| Footballguys, page as of Monday | 14 | 16.1 | -14.9 | 0.84 |
+
+On the ten players all three list: 9.6 / 16.6 / 18.3. Everyone ran low on the
+chalk (Bowers 72, Pollard 68, Tucker 56, Olave 51), on an eight-game slate where
+the pool is thin. Tucker was the large miss: 18 on Thursday, outside Jeff's
+Sunday top five (so 27 or less), 56 actual, after being named in his tournament
+Core 4. That repeats week 15 (Corum): **a player Jeff names Sunday goes well
+above his listed number.** Use the Sunday list, never the midweek one.
+
+Week 16 is NOT in `experiments/ownership_signal.py`: no slate CSV was saved to
+the site for the week, so `/optimizer/pool` has nothing to serve.
