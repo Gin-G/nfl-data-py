@@ -7756,3 +7756,26 @@ correction constants were measured on the current lines and would need remeasuri
 **Trap for the next reader:** the cached `blitz_board_*` components are the RAW network.
 `evaluate.backtest` blends the points headline only. Read as the shipped line, they
 made this same swap look like a loss; `ship()` in the script applies the blend.
+
+## Playing for nothing: do eliminated teams miss the board? (2026-12-30)
+
+User's idea: late in the year, favour players whose teams still have something to play for.
+`experiments/eliminated_teams.py`, cached 2021-25 boards (1 seed), weeks 14-17 (week 18 is
+resting starters, a different question). Eliminated = best possible record short of both the
+conference's current 7th-best win total and the division leader's; no tiebreakers. Residual
+(actual - predicted) gap, 95% CI from resampling team-seasons:
+
+| | gap | 95% CI | n |
+|---|--:|---|--:|
+| own team eliminated, proj >= 8 | -0.67 | [-1.77, +0.44] | 283 |
+| own team eliminated, proj >= 11 | -0.13 | [-1.79, +1.40] | 161 |
+| QB only, proj >= 8 | -1.75 | [-3.48, -0.09] | 91 |
+| RB / WR / TE, proj >= 8 | -0.31 / +0.32 / -1.93 | all include 0 | 77 / 91 / 24 |
+| opponent eliminated, proj >= 8 | +1.15 | [+0.03, +2.22] | 345 |
+| opponent eliminated, proj >= 11 | +1.41 | [+0.00, +2.91] | 213 |
+
+**Inconclusive, leaning the user's way.** The own-team gap is negative in 4 of 5 seasons but
+its interval includes zero, and there is nothing in WRs. Facing an eliminated team is the
+stronger half. Ten cuts were looked at, so the two or three that clear zero barely do. Bad
+teams are also bad: this does not separate motivation from quality, or from backup QBs.
+Not shipped and not scored; usable as a tiebreaker in chat.
