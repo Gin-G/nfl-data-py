@@ -7750,8 +7750,14 @@ by sharp-edge, FanDuel's line, ours and the changed one correlate with the resul
 .557 / .562 / .537 for yards and .516 / .524 / .509 for catches. One week cannot separate them, but it
 shows no gain, and the change moves our number closer to FanDuel's (.932 -> .950).
 
-**Not shipped.** It would change sharp-edge's picks mid-season, and its playoff
-correction constants were measured on the current lines and would need remeasuring.
+**Shipped the same day, from week 18 of 2026** (`blend.component_form`,
+`FADING_FORM_START`; v1.6.1). Weeks 1-17 of 2026 keep the last-five blend so a week
+already being bet on does not move. Points are untouched. Playoff games count in the
+average: scored both ways, including them was level or better on every stat (receiving
+23.29 vs 23.31, rushing 23.90 vs 23.94, passing 64.59 vs 64.65), and it also beat last-five
+in week 1 alone (receiving 23.53 vs 24.01, n=699). Run through the real `Projector` with the
+saved 2026 model on 12 players: week 17 identical, week 18 changed only the four yards and
+catches columns. sharp-edge's playoff constants were remeasured to match.
 
 **Trap for the next reader:** the cached `blitz_board_*` components are the RAW network.
 `evaluate.backtest` blends the points headline only. Read as the shipped line, they

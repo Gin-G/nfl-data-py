@@ -125,6 +125,38 @@ class TestBlendComponents:
         assert result["rushing_yards"] == 12.0
 
 
+class TestFadingComponentForm:
+    def _games(self, yards):
+        n = len(yards)
+        return pd.DataFrame({"season": 2026, "week": [str(w) for w in range(1, n + 1)],
+                             "rushing_yards": yards})
+
+    def test_weight_halves_every_five_games(self):
+        form = blend.component_form(self._games([100.0, 0, 0, 0, 0, 0]))
+        w = 0.5 ** (np.arange(5, -1, -1) / 5)
+        assert form["rushing_yards"] == pytest.approx(100 * w[0] / w.sum())
+
+    def test_orders_string_weeks_by_number(self):
+        games = self._games([0.0] * 9 + [100.0])          # "10" sorts before "2"
+        assert blend.component_form(games.sample(frac=1, random_state=0)) == (
+            blend.component_form(games))
+        assert blend.component_form(games)["rushing_yards"] > 10
+
+    def test_replaces_the_trailing_five_and_leaves_the_rest(self):
+        rows = pd.DataFrame({"rushing_yards_roll5": [80.0], "receptions_roll5": [2.0]})
+        out = blend.blend_components(
+            {"fanduel_fantasy_points": 9.0, "rushing_yards": 20.0, "receptions": 4.0},
+            rows, forms={"rushing_yards": 40.0})
+        assert out["rushing_yards"] == pytest.approx(30.0)
+        assert out["receptions"] == pytest.approx(3.0)
+
+    def test_only_the_first_seventeen_weeks_of_2026_keep_the_old_form(self):
+        assert not blend.uses_fading_form(2026, 17)
+        assert blend.uses_fading_form(2026, 18)
+        assert blend.uses_fading_form(2026, 22)
+        assert blend.uses_fading_form(2027, 1)
+
+
 class TestRecentFormFromRows:
     def test_reads_the_rolling_column(self):
         rows = pd.DataFrame({blend.RECENT_FORM_COL: [12.5, 8.0]})

@@ -871,9 +871,13 @@ class Projector:
             # than scaled by the points ratio — the components shrink toward the
             # positional mean independently of the total, which is how a QB who
             # gained 1 rushing yard all season projected for ~160. See blend.py.
+            forms = None
+            if blend_mod.uses_fading_form(self.season, self.week):
+                forms = blend_mod.component_form(
+                    player_data[player_data["week"] != "AVG"])
             result = blend_mod.blend_components(
                 result, recent_stats, fallback_ratio=blend_ratio,
-                n_games=n_form_games)
+                n_games=n_form_games, forms=forms)
             result["fanduel_fantasy_points"] = blended
 
         # Depth-chart role adjustment: scale the per-game number to a snap-share

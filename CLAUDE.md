@@ -107,4 +107,6 @@ Commit and push **without asking** once the full suite passes (user's call,
 2026-11-18: these are dev projects; a push is what triggers the build). Push
 NFL-API too when the change spans both. The NFL-API image installs this package
 from the GitHub main tarball, so **push here first** or that build tests against
-the old code.
+the old code. Then rebuild that image (`gh workflow run api-cicd.yaml` in NFL-API)
+or bump the version here: the projection jobs also `pip install` main, but pip
+skips it when the version matches the copy already in the image.

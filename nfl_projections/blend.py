@@ -70,6 +70,40 @@ COMPONENT_FORM_COLS = {
 }
 COMPONENT_MODEL_WEIGHT = 0.5
 
+# Five games is a noisy sample of yards and catches. The same 50/50 blend
+# against an average that fades old games (weight halves every five) misses by
+# less on all four stats in the 2021-25 backtest (receiving yards 23.73 ->
+# 23.29, catches 1.696 -> 1.670), and better in 5 of 5 seasons, and on the
+# published 2026 receiving lines (EXPERIMENTS.md, 2026-12-30). Neither the
+# half-life nor the 50/50 weight was tuned. Points keep trailing-5 form.
+COMPONENT_FORM_HALFLIFE = 5
+
+# The 2026 season switched over between weeks: week 17 was already being bet on
+# and its projections are refreshed up to its last game.
+FADING_FORM_START = (2026, 18)
+
+
+def uses_fading_form(season, week):
+    """False only for the 2026 weeks projected before the switch."""
+    first_season, first_week = FADING_FORM_START
+    return season != first_season or int(week) >= first_week
+
+
+def component_form(games, halflife=COMPONENT_FORM_HALFLIFE):
+    """Fading average of each component over a player's games, playoffs included.
+
+    ``games`` is one player's history without season-average rows. Returns
+    ``{stat: average}`` for the components it has columns for.
+    """
+    week = pd.to_numeric(games["week"], errors="coerce")
+    games = games.assign(_week=week).sort_values(["season", "_week"])
+    out = {}
+    for stat in COMPONENT_FORM_COLS:
+        if stat in games.columns and len(games):
+            x = pd.to_numeric(games[stat], errors="coerce").fillna(0.0)
+            out[stat] = float(x.ewm(halflife=halflife).mean().iloc[-1])
+    return out
+
 
 # A trailing "5-game average" is built with min_periods=1, so it can be a single
 # game. Below this many games the window is not form, it is one number, and the
@@ -192,7 +226,7 @@ def blend_component_value(projection, form, weight=COMPONENT_MODEL_WEIGHT,
 
 
 def blend_components(result, stat_rows, weight=COMPONENT_MODEL_WEIGHT,
-                     fallback_ratio=1.0, n_games=None):
+                     fallback_ratio=1.0, n_games=None, forms=None):
     """Blend every component in ``result`` that has a trailing column.
 
     ``result`` is a per-player prediction dict. Components with a rolling
@@ -200,13 +234,19 @@ def blend_components(result, stat_rows, weight=COMPONENT_MODEL_WEIGHT,
     Components without one — the TD stats, which have no rolling column — fall
     back to ``fallback_ratio``, the scaling the points blend applied, so they
     stay consistent with the projection they belong to.
+
+    ``forms`` (see component_form) replaces the trailing-5 columns for the stats
+    it holds.
     """
     out = dict(result)
+    forms = forms or {}
     for stat, value in result.items():
         if stat == "fanduel_fantasy_points":
             continue
         col = COMPONENT_FORM_COLS.get(stat)
-        if col and col in stat_rows.columns:
+        if stat in forms:
+            out[stat] = blend_component_value(value, forms[stat], weight, n_games=n_games)
+        elif col and col in stat_rows.columns:
             form = pd.to_numeric(stat_rows[col], errors="coerce").iloc[0]
             out[stat] = blend_component_value(value, form, weight, n_games=n_games)
         else:
