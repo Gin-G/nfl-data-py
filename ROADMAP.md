@@ -14,19 +14,20 @@ changes, low-sample). Rank everything against that lens.
 
 ## Validation gaps (run these regardless)
 
-1. **Skill-over-naive margin** — we've never measured MAE for "predict the
+1. **Skill-over-naive margin** — DONE (points: EXPERIMENTS.md roadmap item 1;
+   yards and catches: 2026-12-30). Was: we've never measured MAE for "predict the
    rolling average" or "predict season average." That number is the honest
    denominator for every accuracy claim. Cheapest, most important test.
 2. **External benchmark** — `evaluate.compare_to_external` supports
    FantasyPros-style CSVs and has never been run against real external
    projections. Are we competitive with industry at 4.17?
-3. **GBDT baseline** — LightGBM/XGBoost on the same features. Tabular data this
+3. **GBDT baseline** — DONE, 4.240 against the ensemble's 4.201. Was: LightGBM/XGBoost on the same features. Tabular data this
    size usually favors GBDTs; if one hits ≤4.17 it's a better production model
    (seconds to train, no TF in the job image) and gives feature importances.
 4. ~~**Multi-seed + seed-ensembling**~~ — DONE, and **shipped 2026-08-05**:
    single seed 4.237 ± 0.052, 5-seed ensemble 4.201. `train_ensemble` is the
    default everywhere (`config.DEFAULT_N_SEEDS`, CLI `--seeds`).
-5. **Per-position models** — QB (MAE ~7, corr ~0.4) is the weak spot with
+5. **Per-position models** — DONE, QB tied and the rest lost. Was: QB (MAE ~7, corr ~0.4) is the weak spot with
    distinct dynamics; a dedicated QB model is the plausible first split.
 6. ~~**Prospective accuracy tracking**~~ — BUILT 2026-08-05 in NFL-API:
    `scripts.score_projections` (daily cron) scores each week's stored

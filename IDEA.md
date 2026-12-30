@@ -52,8 +52,9 @@ Every experiment and its measured effect is logged in EXPERIMENTS.md; ROADMAP.md
 
 ## Todos
 
-- [ ] Measure skill over the naive trailing-average baseline offline
+- [x] Measure skill over the naive trailing-average baseline offline
 - [ ] Benchmark against external FantasyPros-style projections
-- [ ] Try a LightGBM/XGBoost baseline on the same features
-- [ ] Split out a dedicated QB model
+- [ ] Blend yards and catches with a fading average instead of the last five games: better in all 5 backtest seasons and in 2026 (EXPERIMENTS.md)
+- [x] Try a LightGBM/XGBoost baseline on the same features
+- [x] Split out a dedicated QB model
 

@@ -174,6 +174,7 @@ idea again.
 - [Tournament ownership: Jeff vs Footballguys vs actual, week 15 (2026-12-21)](#tournament-ownership-jeff-vs-footballguys-vs-actual-week-15-2026-12-21)
 - [Upside sheet: opportunity column, split by QB and by who's in the room (2026-12-21)](#upside-sheet-opportunity-column-split-by-qb-and-by-whos-in-the-room-2026-12-21)
 - [The field knows something the board does not: ownership as a positive signal (2026-12-21)](#the-field-knows-something-the-board-does-not-ownership-as-a-positive-signal-2026-12-21) — **shipped**
+- [Yards and catches against a plain average: a small edge, and the wrong five games (2026-12-30)](#yards-and-catches-against-a-plain-average-a-small-edge-and-the-wrong-five-games-2026-12-30)
 
 ## Findings
 - **Band width is ~90% a function of the median — and that's mostly correct.**
@@ -7694,3 +7695,64 @@ above his listed number.** Use the Sunday list, never the midweek one.
 
 Week 16 is NOT in `experiments/ownership_signal.py`: no slate CSV was saved to
 the site for the week, so `/optimizer/pool` has nothing to serve.
+
+## Yards and catches against a plain average: a small edge, and the wrong five games (2026-12-30)
+
+Roadmap item 1 settled this for fantasy points. The component lines had only been
+scored as season averages (#17), never game by game, and they are what sharp-edge
+prices props with. `experiments/component_skill.py`; intervals resample whole weeks.
+
+**Population:** players whose last-eight average is at a level FanDuel posts a line for
+(20+ receiving or rushing yards, 2+ catches, 150+ passing yards). Backtest is the cached
+2021-25 boards, one seed, each trained on earlier seasons. Live is what the API
+published for 2026 weeks 1-16, computed on or before gameday.
+
+**1. The shipped line beats "average the last five games", modestly.** MAE:
+
+| | backtest: ours / last 5 | live 2026: ours / last 5 |
+|---|--:|--:|
+| receiving yards | 23.73 / 25.03 | 23.92 / 25.50 |
+| receptions | 1.70 / 1.77 | 1.69 / 1.75 |
+| rushing yards | 24.28 / 25.43 | 24.41 / 25.82 |
+| passing yards | 65.7 / 67.8 | 63.6 / 66.1 (interval spans zero) |
+
+**2. Against a better average most of that goes.** An average that fades old games
+(halving every five games) gets 23.93 / 1.71 / 24.64 / 64.95 in the backtest. MAE also
+flatters a number that runs low, because yards are skewed, and the live lines do run low
+(-7.1 receiving yards, -0.5 catches). So everything was refitted onto the same scale on
+held-out seasons. Share of variance explained, backtest:
+
+| | last 5 | three averages | shipped | shipped + averages |
+|---|--:|--:|--:|--:|
+| receiving yards | .195 | .243 | .221 | .250 |
+| receptions | .209 | .244 | .228 | .252 |
+| rushing yards | .219 | .247 | .241 | .256 |
+| passing yards | .105 | .142 | .114 | .144 |
+
+The network does add something the averages lack (+.007 to +.009; passing unclear), but
+the shipped line explains less than three averages with no model.
+
+**3. The cause is the blend's window.** `COMPONENT_FORM_COLS` mixes in the last five
+games, the noisiest of the averages. Same 50/50 blend with the fading average instead:
+
+| | backtest MAE | seasons better (same scale) | live 2026 MAE | live R2 change |
+|---|--:|--:|--:|--:|
+| receiving yards | 23.73 -> 23.31 | 5 of 5 | 23.92 -> 23.63 | +.017 [+.005, +.027] |
+| receptions | 1.696 -> 1.671 | 5 of 5 | 1.692 -> 1.677 | +.013 [+.006, +.019] |
+| rushing yards | 24.28 -> 23.94 | 5 of 5 | 24.41 -> 24.11 | +.003 [-.012, +.018] |
+| passing yards | 65.7 -> 64.6 | 5 of 5 | 63.6 -> 62.2 | +.009 [-.015, +.029] |
+
+A last-16 average does about the same for receiving and worse for rushing. The five-game
+half-life and the 50/50 weight were not tuned.
+
+**4. This is accuracy, not betting edge.** On the 147 week-16 receiving lines archived
+by sharp-edge, FanDuel's line, ours and the changed one correlate with the result at
+.557 / .562 / .537 for yards and .516 / .524 / .509 for catches. One week cannot separate them, but it
+shows no gain, and the change moves our number closer to FanDuel's (.932 -> .950).
+
+**Not shipped.** It would change sharp-edge's picks mid-season, and its playoff
+correction constants were measured on the current lines and would need remeasuring.
+
+**Trap for the next reader:** the cached `blitz_board_*` components are the RAW network.
+`evaluate.backtest` blends the points headline only. Read as the shipped line, they
+made this same swap look like a loss; `ship()` in the script applies the blend.
