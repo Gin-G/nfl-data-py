@@ -18,9 +18,9 @@ changes, low-sample). Rank everything against that lens.
    yards and catches: 2026-12-30). Was: we've never measured MAE for "predict the
    rolling average" or "predict season average." That number is the honest
    denominator for every accuracy claim. Cheapest, most important test.
-2. **External benchmark** — `evaluate.compare_to_external` supports
-   FantasyPros-style CSVs and has never been run against real external
-   projections. Are we competitive with industry at 4.17?
+2. **External benchmark** — DONE 2026-12-31: FantasyPros' consensus orders players
+   better than the 2026 published board (.410 against .365), mostly at RB, on role
+   changes. See EXPERIMENTS.md; `experiments/external_consensus.py` reruns it.
 3. **GBDT baseline** — DONE, 4.240 against the ensemble's 4.201. Was: LightGBM/XGBoost on the same features. Tabular data this
    size usually favors GBDTs; if one hits ≤4.17 it's a better production model
    (seconds to train, no TF in the job image) and gives feature importances.

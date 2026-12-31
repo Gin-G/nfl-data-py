@@ -1,6 +1,6 @@
 ---
 status: active
-progress: 70
+progress: 90
 ---
 
 # NFL Projections
@@ -53,8 +53,9 @@ Every experiment and its measured effect is logged in EXPERIMENTS.md; ROADMAP.md
 ## Todos
 
 - [x] Measure skill over the naive trailing-average baseline offline
-- [ ] Benchmark against external FantasyPros-style projections
+- [x] Benchmark against external FantasyPros-style projections
 - [x] Blend yards and catches with a fading average instead of the last five games: better in all 5 backtest seasons and in 2026 (EXPERIMENTS.md)
 - [x] Try a LightGBM/XGBoost baseline on the same features
 - [x] Split out a dedicated QB model
-
+- [ ] Decide whether FantasyPros' consensus may feed the projections: it orders players better than we do, most of all running backs (EXPERIMENTS.md)
+- [ ] Rate running backs faster when their role changes, the biggest gap to the experts

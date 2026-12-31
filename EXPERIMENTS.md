@@ -174,7 +174,10 @@ idea again.
 - [Tournament ownership: Jeff vs Footballguys vs actual, week 15 (2026-12-21)](#tournament-ownership-jeff-vs-footballguys-vs-actual-week-15-2026-12-21)
 - [Upside sheet: opportunity column, split by QB and by who's in the room (2026-12-21)](#upside-sheet-opportunity-column-split-by-qb-and-by-whos-in-the-room-2026-12-21)
 - [The field knows something the board does not: ownership as a positive signal (2026-12-21)](#the-field-knows-something-the-board-does-not-ownership-as-a-positive-signal-2026-12-21) — **shipped**
-- [Yards and catches against a plain average: a small edge, and the wrong five games (2026-12-30)](#yards-and-catches-against-a-plain-average-a-small-edge-and-the-wrong-five-games-2026-12-30)
+- [Week 16 live: 132.2 against a 136.64 payline, and ownership projected vs actual (2026-12-28)](#week-16-live-1322-against-a-13664-payline-and-ownership-projected-vs-actual-2026-12-28)
+- [Yards and catches against a plain average: a small edge, and the wrong five games (2026-12-30)](#yards-and-catches-against-a-plain-average-a-small-edge-and-the-wrong-five-games-2026-12-30) — **shipped**
+- [Playing for nothing: do eliminated teams miss the board? (2026-12-30)](#playing-for-nothing-do-eliminated-teams-miss-the-board-2026-12-30) — **closed**
+- [The board against FantasyPros' expert consensus: they order players better (2026-12-31)](#the-board-against-fantasypros-expert-consensus-they-order-players-better-2026-12-31)
 
 ## Findings
 - **Band width is ~90% a function of the median — and that's mostly correct.**
@@ -7785,3 +7788,46 @@ its interval includes zero, and there is nothing in WRs. Facing an eliminated te
 stronger half. Ten cuts were looked at, so the two or three that clear zero barely do. Bad
 teams are also bad: this does not separate motivation from quality, or from backup QBs.
 Not shipped and not scored; usable as a tiebreaker in chat.
+
+## The board against FantasyPros' expert consensus: they order players better (2026-12-31)
+
+The external benchmark ROADMAP had open from the start. `experiments/external_consensus.py`.
+nflverse republishes FantasyPros' weekly consensus ranks every Friday, 2021 to now, so nothing
+is scraped. Only games after that Friday, only players who played, and a player counts if
+EITHER side ranks him startable (QB 24, RB 36, WR 48, TE 18). Intervals resample weeks.
+
+**What we published in 2026, weeks 1-16** (2,193 player-weeks). Rank correlation with the result:
+
+| | ours | consensus | gap | pairs we order differently: we win |
+|---|--:|--:|---|--:|
+| all | .365 | .410 | -.045 [-.070, -.018] | 45.0% |
+| QB | .335 | .368 | -.033 [-.092, +.024] | 47.5% |
+| RB | .454 | .547 | -.092 [-.127, -.058] | 39.4% |
+| WR | .375 | .407 | -.032 [-.066, +.002] | 46.5% |
+| TE | .295 | .318 | -.023 [-.087, +.048] | 49.1% |
+
+Average points of each side's starters (12/24/36/12): ours -0.10 a player [-0.31, +0.10], RB -0.38
+[-0.70, -0.05]. So the gap is running backs; elsewhere it leans their way without being settled.
+
+**In points.** Raw MAE is ours 5.65, theirs 5.76 (rank through a curve fitted on 2021-25), but ours
+runs 1.66 low in this population and MAE rewards that. On the same scale it is 5.82 against 5.63, and
+variance explained is .231 ours, .275 theirs, .280 both. Adding the consensus to ours is worth
++.049 [+.027, +.073]; adding ours to the consensus +.005 [-.001, +.012]. For backs, ours adds nothing.
+
+**Not an artifact of:** scoring (their ranks are full PPR, FanDuel is half; scoring everything in PPR
+gives -.046), week 1's availability discount (divided out, -.043; weeks 2+ alone, -.041), or our
+boards being older than Friday (the ten weeks refreshed Friday or later: all -.033 [-.064, +.001],
+RB still -.083 [-.127, -.041]).
+
+**Backtest 2021-25** is worse, .274 against .383, and is not a fair fight: one seed, and those boards
+skip injuries and depth charts, which the experts know. It bounds the network alone, not the product.
+
+**Where the backs go wrong.** Role changes, both ways. Backs they had 12+ places higher than us
+(n=23) were projected 4.5 and scored 11.9: Allen, Tucker and Pierce stepping up, and Aaron Jones and
+James Cook early in the season, starters we were slow to rate. Backs we had 12+ higher (n=33) were
+projected 8.6 and scored 6.6. Same shape at WR (n=67: 4.9 projected, 10.1 scored). This is the finding the ownership entry of
+2026-12-21 reached from the other side: the field knows something the board does not.
+
+**Measured only; the board is unchanged.** Feeding the consensus in would be the largest gain in this ledger, and it would also
+make the board mostly the consensus, which defeats it as an independent opinion for sharp-edge.
+That is the user's call. The snapshot is also Friday only, so Tuesday's board could not have it.
