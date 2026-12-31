@@ -180,6 +180,7 @@ idea again.
 - [The board against FantasyPros' expert consensus: they order players better (2026-12-31)](#the-board-against-fantasypros-expert-consensus-they-order-players-better-2026-12-31)
 - [Most of the running back gap to the consensus was news timing, not the model (2026-12-31)](#most-of-the-running-back-gap-to-the-consensus-was-news-timing-not-the-model-2026-12-31)
 - [A backup quarterback who takes the job was projected off the bench (2026-12-31)](#a-backup-quarterback-who-takes-the-job-was-projected-off-the-bench-2026-12-31)
+- [Top receivers: a slow average of their own points belongs in the number (2026-12-31)](#top-receivers-a-slow-average-of-their-own-points-belongs-in-the-number-2026-12-31) — **shipped**
 
 ## Findings
 - **Band width is ~90% a function of the median — and that's mostly correct.**
@@ -7889,3 +7890,31 @@ new-starter quarterbacks until the step is added there.
 `scripts/outliers.py` makes the comparison repeatable: a hand-exported expert file against the board, each
 position on one level, with starts, recent work and absences beside each gap, and `--grade` after the games. It stays
 a check. The file is personal use only and this repo is public, so neither it nor the output is committed.
+
+## Top receivers: a slow average of their own points belongs in the number (2026-12-31)
+
+The lead left by the availability entry above. `experiments/receiver_usage.py`, on the production replica (2025 +
+2026 wk 1-14); intervals resample weeks.
+
+**What carried it.** For WR, own past points did the work: a quarter from a fit on 2021-24 fading averages moved order among
+the startable by +.023 [+.011, +.034]. Targets and carries alone gave +.006 [-.004, +.016]. It cost the whole
+pool 0.023 MAE, all of it deep receivers, so the shipped form is gated to the existing top tier (trailing-16
+of 7.3+). RB and TE: no version improved order.
+
+**`--tier`, no fitted model.** Top-tier receiver weeks, n=1,344, board 8.6 against 10.6. `new = 0.75 board + 0.25 slow`:
+
+| own points | MAE saved | 2025 / 2026 | order | starters' points |
+|---|---|---|---|---|
+| fade, half-life 8 | +.054 [+.013, +.098] | .034 / .081 | +.020 [+.009, +.031] | +.156 [+.038, +.279] |
+| fade, half-life 3 | +.046 [+.007, +.086] | .043 / .050 | +.011 [-.000, +.022] | +.112 [-.004, +.235] |
+| last five (placebo) | +.029 [-.014, +.072] | .038 / .017 | +.008 [-.007, +.024] | +.056 [-.083, +.209] |
+
+At weight .15 and .40 the half-life-8 row stays positive on every measure in both seasons (.40: MAE +.064
+[-.006, +.132]). .25 is the middle, not the best. The gate, the position and the half-life were all chosen on these two seasons, so expect
+less live. Part of the gain is level: the bias goes -2.0 to -1.5. The order gain is not.
+
+It agrees with the November finding rather than undoing it: the last five games are noise for this tier, which
+is why its form weight was cut to .05. What was missing was the longer memory.
+
+**Shipped** as v1.6.3 (`blend.add_slow_form`; `evaluate.backtest` applies it too). Yards and catches are untouched: they
+have their own fading blend from week 18. `promotion_endtoend.verify()` needs this step as well as the new-starter one.

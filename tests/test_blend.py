@@ -290,3 +290,32 @@ def test_backtest_tier_form_uses_prior_games_only():
     assert got[0] == pytest.approx(6.0)
     assert got[1] == pytest.approx(np.mean(range(4, 20)))
     assert np.isnan(got[2])
+
+
+# -- slow form for top receivers ---------------------------------------------
+
+def test_slow_form_fades_by_half_every_eight_games():
+    pts = [10.0] + [0.0] * 8        # the 10 counts half of what the newest game does
+    w = 0.5 ** (np.arange(8, -1, -1) / 8)
+    assert blend.slow_form(pts) == pytest.approx(10 * w[0] / w.sum())
+    assert blend.slow_form([4.0, None, 4.0]) == pytest.approx(4.0)
+    assert np.isnan(blend.slow_form([]))
+
+
+def test_only_top_tier_receivers_take_slow_form():
+    assert blend.add_slow_form(12.0, "WR", 15.0, 20.0) == pytest.approx(14.0)
+    assert blend.add_slow_form(12.0, "WR", 3.0, 20.0) == 12.0
+    assert blend.add_slow_form(12.0, "WR", None, 20.0) == 12.0        # preseason passes no tier
+    assert blend.add_slow_form(12.0, "WR", 15.0, float("nan")) == 12.0
+    for pos in ("QB", "RB", "TE"):
+        assert blend.add_slow_form(12.0, pos, 25.0, 20.0) == 12.0
+
+
+def test_backtest_slow_form_uses_prior_games_only_and_in_order():
+    from nfl_projections.evaluate import _slow_form
+
+    prior = pd.DataFrame({"player_id": ["a", "a", "b"], "season": [2025, 2024, 2025],
+                          "week": [1, 9, 1], "fanduel_fantasy_points": [20.0, 0.0, 7.0]})
+    got = _slow_form(prior, np.array(["b", "a", "zz"]))
+    assert got[0] == 7.0 and got[1] == pytest.approx(blend.slow_form([0.0, 20.0]))
+    assert np.isnan(got[2])

@@ -1,6 +1,6 @@
 ---
 status: active
-progress: 93
+progress: 97
 ---
 
 # NFL Projections
@@ -61,4 +61,5 @@ Every experiment and its measured effect is logged in EXPERIMENTS.md; ROADMAP.md
 - [x] Rate running backs faster when their role changes, the biggest gap to the experts
 - [x] Quarterbacks who just took the job are no longer projected off their bench games
 - [x] Outlier check against an expert projection file, with the likely reason for each gap (scripts/outliers.py)
-- [ ] Test mixing public usage into the wide receiver projections, the best remaining lead (EXPERIMENTS.md)
+- [x] Test mixing public usage into the wide receiver projections, the best remaining lead (EXPERIMENTS.md)
+- [ ] Teach the test replica the two new steps (new starting quarterbacks, top receivers) so its self-check passes again

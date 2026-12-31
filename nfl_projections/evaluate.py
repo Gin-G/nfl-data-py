@@ -56,6 +56,18 @@ def _tier_form(prior_games, player_ids, points_col="fanduel_fantasy_points"):
     return means.reindex(player_ids).to_numpy(dtype=float)
 
 
+def _slow_form(prior_games, player_ids, points_col="fanduel_fantasy_points"):
+    """blend.slow_form per player, from the games before the week."""
+    from . import blend as blend_mod
+
+    if points_col not in prior_games.columns:
+        return np.full(len(player_ids), np.nan)
+    g = prior_games.sort_values(["season", "week"])
+    g = g[g["player_id"].isin(set(player_ids))]
+    means = g.groupby("player_id")[points_col].apply(blend_mod.slow_form)
+    return means.reindex(player_ids).to_numpy(dtype=float)
+
+
 def _volume_adjust(prior_games, player_ids, positions, season):
     """volume.py's correction per player, from the games before the week: the
     trailing-5 regular-season form and this season's targets/carries."""
@@ -228,6 +240,9 @@ def backtest(dataset, season, weeks=None, positions=None, trained=None,
             if volume_mod.ENABLED if volume_correction is None else volume_correction:
                 headline = np.maximum(0.0, headline + _volume_adjust(
                     prior, week_games["player_id"].values, positions, season))
+            slow = _slow_form(prior, week_games["player_id"].values)
+            headline = np.array([blend_mod.add_slow_form(h, p, t, f)
+                                 for h, p, t, f in zip(headline, positions, form16, slow)])
 
         week_result = pd.DataFrame({
             "player_id": week_games["player_id"].values,

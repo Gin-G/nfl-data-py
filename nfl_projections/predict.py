@@ -881,6 +881,10 @@ class Projector:
                 this_season = reg[pd.to_numeric(reg["season"], errors="coerce") == self.season]
                 blended = max(0.0, blended + volume.adjustment(
                     position, form5, volume.xfp_prior(position, this_season)))
+            if form16 is not None:
+                blended = blend_mod.add_slow_form(
+                    blended, position, form16,
+                    blend_mod.slow_form(reg["fanduel_fantasy_points"]))
             if result["fanduel_fantasy_points"]:
                 blend_ratio = blended / result["fanduel_fantasy_points"]
             # Each component is blended against its OWN trailing average rather

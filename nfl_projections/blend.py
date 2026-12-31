@@ -180,6 +180,31 @@ def in_top_tier(position, form16):
     return not np.isnan(f) and f >= thr
 
 
+# Trailing-five form is noise for a top receiver, but dropping form altogether
+# left him low (8.6 against 10.6). A quarter of his number now comes from his own
+# points averaged with a slow fade. On the production replica, 1,344 top-tier
+# receiver weeks (experiments/receiver_usage.py --tier, EXPERIMENTS.md 2026-12-31):
+#   MAE -0.054 [-0.098, -0.013], better in 2025 and 2026; order and starters' points up.
+# The same weight on the last five games, the placebo, is not clear of zero.
+# RB and TE gained nothing from it.
+SLOW_FORM_HALFLIFE = 8
+SLOW_FORM_WEIGHTS = {"WR": 0.25}
+
+
+def slow_form(points, halflife=SLOW_FORM_HALFLIFE):
+    """Fading average of an already time-ordered points series; NaN when empty."""
+    p = pd.to_numeric(pd.Series(points), errors="coerce").dropna()
+    return float(p.ewm(halflife=halflife).mean().iloc[-1]) if len(p) else float("nan")
+
+
+def add_slow_form(value, position, form16, slow):
+    """Mix ``slow`` into an in-season projection for the positions that gain from it."""
+    w = SLOW_FORM_WEIGHTS.get(position, 0.0)
+    if not w or slow is None or np.isnan(slow) or not in_top_tier(position, form16):
+        return float(value)
+    return (1.0 - w) * float(value) + w * float(slow)
+
+
 def model_weight(position, weights=None, form16=None):
     """Model weight for a position; the rest goes to recent form.
 
