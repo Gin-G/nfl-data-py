@@ -335,7 +335,7 @@ def week_frame(ds, trained, season, week, ros, dc, sch, played, teams_playing,
     """
     from nfl_projections import blend as blend_mod
     from nfl_projections import model as model_mod
-    from nfl_projections import predict, roles
+    from nfl_projections import predict, roles, starters
     from nfl_projections.utils import normalize_player_name
 
     ros_w = ros[pd.to_numeric(ros.week, errors="coerce") <= week]
@@ -405,12 +405,15 @@ def week_frame(ds, trained, season, week, ros, dc, sch, played, teams_playing,
                                           teams=out.team.values)
     out["net"] = model_mod.predict_batch(trained, input_df)["fanduel_fantasy_points"].values
 
-    form16, vol = [], []
+    # And, from v1.6.2-3, the new starting quarterback's line (starters.py) and a
+    # slow average of his own points for a top receiver (blend.add_slow_form).
+    form16, vol, slow = [], [], []
     for p, g in zip(out.position, game_frames):
         reg = (regular_games(g).sort_values(["season", "week"])
                if g is not None and not preseason and "fanduel_fantasy_points" in g.columns
                else None)
         form16.append(None if reg is None else blend_mod.tier_form(reg["fanduel_fantasy_points"]))
+        slow.append(None if reg is None else blend_mod.slow_form(reg["fanduel_fantasy_points"]))
         if reg is None or not volume.ENABLED:
             vol.append(None)      # production skips the correction AND its max(0, .)
             continue
@@ -424,6 +427,10 @@ def week_frame(ds, trained, season, week, ros, dc, sch, played, teams_playing,
         else max(0.0, blend_mod.blend_value(n, f, p, weights=weights, n_games=g, form16=t) + v)
         for n, f, p, g, t, v in zip(out.net, out.form, out.position, out.n_form_games,
                                     out.form16, out.vol_adj)
+    ]
+    out["blended"] = [
+        b if s is None else blend_mod.add_slow_form(b, p, t, s)
+        for b, p, t, s in zip(out.blended, out.position, form16, slow)
     ]
     out["role_mult"] = [roles.per_game_role_multiplier(p, r)
                         for p, r in zip(out.position, out.rank_raw)]
@@ -445,6 +452,11 @@ def week_frame(ds, trained, season, week, ros, dc, sch, played, teams_playing,
                        ("promo_prac_lift", out.out_prac)):
         out[col] = [_lift(p, r, o)
                     for p, r, o in zip(out.position, out.rank_raw, ranks)]
+    out["starter_pull"] = [
+        starters.pull(p, roles.effective_rank(r, o), g) if on and not preseason else 0.0
+        for p, r, o, on, g in zip(out.position, out.rank_raw, out.out_prod,
+                                  out.on_chart, game_frames)
+    ]
     out["preseason"] = preseason
     return out, zf
 
@@ -534,9 +546,16 @@ def add_arms(d):
     uniform draws) and routine here, because every chain is a 2-decimal network
     output times a short multiplier, so it lands on a clean half constantly.
     Caught by ``verify`` on exactly one player, which is what it is for.
+
+    A new starting quarterback is pulled toward a new starter's line last, in
+    every arm, because production does it whatever the promotion term says.
     """
+    from nfl_projections.starters import NEW_STARTER_LINE
+
+    line = NEW_STARTER_LINE["fanduel_fantasy_points"]
     for name, fn in ARMS.items():
-        d[name] = [round(float(v), 1) for v in fn(d)]
+        d[name] = [round((1 - w) * float(v) + w * line if w else float(v), 1)
+                   for v, w in zip(fn(d), d.starter_pull)]
     return d
 
 
@@ -667,7 +686,8 @@ def verify(ds, trained, season, week, ros, dc, sch, n=60):
     roster_by_name = {r["player_name"]: r for _, r in proj.rosters.iterrows()}
 
     promoted = fast[fast.promo != 1.0]
-    sample = pd.concat([promoted.head(n // 2),
+    sample = pd.concat([promoted.head(n // 2), fast[fast.starter_pull > 0],
+                        fast[fast.position == "WR"].nlargest(n // 4, "form16"),
                         fast.head(n // 2)]).drop_duplicates("player_name")
     checked, bad, worst = 0, [], 0.0
     for _, row in sample.iterrows():
@@ -684,8 +704,9 @@ def verify(ds, trained, season, week, ros, dc, sch, n=60):
             bad.append((row.player_name, float(truth["fanduel_fantasy_points"]),
                         float(row["shipped"]), str(truth.get("role_adjustment"))))
     print("\nVERIFY %s wk%d: %d players against _predict_roster_row, %d over 0.05, "
-          "worst %.3f (%d promoted in the week)"
-          % (season, week, checked, len(bad), worst, len(promoted)))
+          "worst %.3f (%d promoted and %d new starters in the week)"
+          % (season, week, checked, len(bad), worst, len(promoted),
+             int((fast.starter_pull > 0).sum())))
     for b in bad[:10]:
         print("   GAP %-24s production %.2f  harness %.2f  (%s)" % b)
     # A single rounding step is 0.05 and cannot be ruled out of a chain that

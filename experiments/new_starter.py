@@ -24,7 +24,7 @@ MAX_STARTS = 3
 
 
 def rows():
-    h = pd.read_parquet(x.CACHE / "promo_e2e_history.parquet")
+    h = pd.read_parquet(x.CACHE / "promo_e2e_history_pre162.parquet")
     s = pd.concat([x.cached(f"stats_player_week_{y}.parquet", x.STATS.format(y)) for y in range(2019, 2027)])
     s = s[s.season_type == "REG"].sort_values(["player_id", "season", "week"])
     s["work"] = s.carries.fillna(0) + np.where(s.position == "QB", s.attempts.fillna(0), s.targets.fillna(0))

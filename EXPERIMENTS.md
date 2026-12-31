@@ -181,6 +181,7 @@ idea again.
 - [Most of the running back gap to the consensus was news timing, not the model (2026-12-31)](#most-of-the-running-back-gap-to-the-consensus-was-news-timing-not-the-model-2026-12-31)
 - [A backup quarterback who takes the job was projected off the bench (2026-12-31)](#a-backup-quarterback-who-takes-the-job-was-projected-off-the-bench-2026-12-31)
 - [Top receivers: a slow average of their own points belongs in the number (2026-12-31)](#top-receivers-a-slow-average-of-their-own-points-belongs-in-the-number-2026-12-31) — **shipped**
+- [The test replica knows the new-starter and top-receiver steps (2026-12-31)](#the-test-replica-knows-the-new-starter-and-top-receiver-steps-2026-12-31)
 
 ## Findings
 - **Band width is ~90% a function of the median — and that's mostly correct.**
@@ -7918,3 +7919,17 @@ is why its form weight was cut to .05. What was missing was the longer memory.
 
 **Shipped** as v1.6.3 (`blend.add_slow_form`; `evaluate.backtest` applies it too). Yards and catches are untouched: they
 have their own fading blend from week 18. `promotion_endtoend.verify()` needs this step as well as the new-starter one.
+
+## The test replica knows the new-starter and top-receiver steps (2026-12-31)
+
+`experiments/promotion_endtoend.py --verify` had drifted from the live board when v1.6.2 (new starting
+quarterbacks) and v1.6.3 (top receivers' slow average) were added. It now applies both, in the live order, and
+samples the players they touch.
+
+**Check, against `_predict_roster_row`:** 2025 week 10, 74 players, worst gap 0.000; 2026 week 12, 76 players,
+worst gap 0.000. Those weeks had 4 and 9 new starters.
+
+**The old board is kept.** `new_starter.py` and `receiver_usage.py` measured those two steps, so they need the
+board from before them: `_cache/promo_e2e_history_pre162.parquet`. A full replica run writes
+`promo_e2e_history.parquet`, which still holds the old board until someone reruns it. Rerun it before
+measuring anything new on it.

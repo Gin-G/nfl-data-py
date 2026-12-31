@@ -38,7 +38,7 @@ def frame():
 
 def main():
     s = frame()
-    h = pd.read_parquet(x.CACHE / "promo_e2e_history.parquet")[["player_id", "season", "week", "proposed"]]
+    h = pd.read_parquet(x.CACHE / "promo_e2e_history_pre162.parquet")[["player_id", "season", "week", "proposed"]]
     k = ["season", "week"]
     for pos in ("WR", "TE", "RB"):
         fit = s[(s.position == pos) & s.season.between(2021, 2024)]
@@ -74,7 +74,7 @@ def top_tier():
 
     s = frame()
     s["fp5"] = s.groupby("player_id").fp.transform(lambda v: v.shift().rolling(5, min_periods=1).mean())
-    h = pd.read_parquet(x.CACHE / "promo_e2e_history.parquet")
+    h = pd.read_parquet(x.CACHE / "promo_e2e_history_pre162.parquet")
     h = h[h.position == "WR"][["player_id", "season", "week", "proposed", "form16", "role_mult"]]
     d = s.merge(h.rename(columns={"proposed": "board"}), on=["player_id", "season", "week"])
     tier = d.form16 >= TOP_TIER_THRESHOLDS["WR"]

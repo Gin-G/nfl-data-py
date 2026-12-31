@@ -1,6 +1,6 @@
 ---
 status: active
-progress: 97
+progress: 100
 ---
 
 # NFL Projections
@@ -62,4 +62,4 @@ Every experiment and its measured effect is logged in EXPERIMENTS.md; ROADMAP.md
 - [x] Quarterbacks who just took the job are no longer projected off their bench games
 - [x] Outlier check against an expert projection file, with the likely reason for each gap (scripts/outliers.py)
 - [x] Test mixing public usage into the wide receiver projections, the best remaining lead (EXPERIMENTS.md)
-- [ ] Teach the test replica the two new steps (new starting quarterbacks, top receivers) so its self-check passes again
+- [x] Teach the test replica the two new steps (new starting quarterbacks, top receivers) so its self-check passes again
