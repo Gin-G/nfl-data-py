@@ -178,6 +178,8 @@ idea again.
 - [Yards and catches against a plain average: a small edge, and the wrong five games (2026-12-30)](#yards-and-catches-against-a-plain-average-a-small-edge-and-the-wrong-five-games-2026-12-30) — **shipped**
 - [Playing for nothing: do eliminated teams miss the board? (2026-12-30)](#playing-for-nothing-do-eliminated-teams-miss-the-board-2026-12-30) — **closed**
 - [The board against FantasyPros' expert consensus: they order players better (2026-12-31)](#the-board-against-fantasypros-expert-consensus-they-order-players-better-2026-12-31)
+- [Most of the running back gap to the consensus was news timing, not the model (2026-12-31)](#most-of-the-running-back-gap-to-the-consensus-was-news-timing-not-the-model-2026-12-31)
+- [A backup quarterback who takes the job was projected off the bench (2026-12-31)](#a-backup-quarterback-who-takes-the-job-was-projected-off-the-bench-2026-12-31)
 
 ## Findings
 - **Band width is ~90% a function of the median — and that's mostly correct.**
@@ -7831,3 +7833,59 @@ projected 8.6 and scored 6.6. Same shape at WR (n=67: 4.9 projected, 10.1 scored
 **Measured only; the board is unchanged.** Feeding the consensus in would be the largest gain in this ledger, and it would also
 make the board mostly the consensus, which defeats it as an independent opinion for sharp-edge.
 That is the user's call. The snapshot is also Friday only, so Tuesday's board could not have it.
+
+## Most of the running back gap to the consensus was news timing, not the model (2026-12-31)
+
+`experiments/usage_board.py`: a plain formula on public usage, fitted on 2021-25 and scored on the
+published 2026 board. Knowing who is available on Friday, and so how the backfield divides, took RB
+order from .455 to .515 (consensus .547); own usage without that reached .472. It looked like the answer.
+
+**It is not a better model.** Most of the lead came in weeks 2-9, when our boards were made
+midweek (.394 -> .494) against +.037 [-.009, +.083] in the weeks refreshed Friday or later. Scored against
+the production replica (`promo_e2e_history`, which reads the final injury report every week; 2025 + 2026 wk
+1-14), mixing the formula in half and half moves RB order .433 -> .439 [-.005, +.016 over the board] and
+costs 0.010 MAE [-.058, +.036]; on its own it loses (MAE -.144 [-.231, -.060]). **Not used for backs.**
+The Wednesday-to-Sunday refresh that runs since week 10 already collects most of it.
+
+Untested lead from the same table: WR, half and half, order +.029 [+.013, +.045] and +0.24 points a
+starter [+.08, +.42], better in both seasons (.041 / .014). One of several cuts looked at, and 2026 alone is thin.
+
+## A backup quarterback who takes the job was projected off the bench (2026-12-31)
+
+**Prompt.** The user compared week 17 with an expert projection they subscribe to, to find our outliers.
+Winston 8.0, with both Giants quarterbacks ahead of him out, and Allar 7.6 led the list. Same cause: form is
+the last five games, and theirs were spent watching.
+
+**Size.** `experiments/new_starter.py`, on the production replica, by how many of his last five games an
+effective starter (first on the chart once absences are counted) had led, 18+ throws and carries:
+
+| led | n | board | actual |
+|--:|--:|--:|--:|
+| 0 | 7 | 4.2 | 14.8 |
+| 1 | 25 | 8.6 | 13.8 |
+| 2 | 39 | 10.9 | 15.3 |
+| 3 | 48 | 12.3 | 15.1 |
+| 4 | 140 | 14.4 | 16.1 |
+| 5 | 674 | 16.6 | 17.9 |
+
+Flat actuals, falling board. In 2019-24 a team's lead quarterback with 0, 1 or 2 recent starts averaged
+14.8, 14.8 and 14.9.
+
+**Change.** Pull him toward that line by the share of the five he did not lead; nothing after four starts
+(`starters.py`, points, components and band together). With the size taken from the other season: bias
+-4.2 -> -1.3, MAE 7.27 -> 6.65 (saved 0.62 [-0.13, +1.33]; 0.19 in 2025 and 1.16 in 2026, average of weeks),
+squared error saved 21 [+7, +34]. With 14.5 fixed, 0.60 [-0.12, +1.28]. n=119. MAE alone does not clear
+zero; the bias, the squared error, both seasons and the 2019-24 level all agree. Ordering
+within the position does not move (these are QB18-24 either way): the use is a cheap quarterback's
+value, and his passing line. v1.6.2.
+
+**Running backs: no.** Same rule at 1-3 recent starts (n=248): MAE 6.54 -> 6.47, saved 0.11 a week [-0.01, +0.24].
+Real shortfall (8.5 against 11.3), but the outcomes are too scattered for a level shift to pay, as the
+RB2 entries of November and December found. Left alone.
+
+**Trap.** `promotion_endtoend.verify()` re-expresses the production chain without this step, so it will report
+new-starter quarterbacks until the step is added there.
+
+`scripts/outliers.py` makes the comparison repeatable: a hand-exported expert file against the board, each
+position on one level, with starts, recent work and absences beside each gap, and `--grade` after the games. It stays
+a check. The file is personal use only and this repo is public, so neither it nor the output is committed.

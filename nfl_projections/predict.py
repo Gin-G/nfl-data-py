@@ -738,6 +738,20 @@ class Projector:
             if isinstance(pred.get(key), (int, float)):
                 pred[key] = round(pred[key] * mult, 2)
 
+    def _apply_new_starter(self, pred, player_name, position, team, player_id, games):
+        """starters.py for a rookie with too few games to reach the model (in place)."""
+        from . import roles, starters
+
+        role = self.depth_analyzer.get_player_role(player_name, team, player_id)
+        if not role or position != "QB" or self._is_preseason():
+            return
+        rank = roles.effective_rank(role["depth_rank"], self._out_ranks(team, position))
+        weight = starters.pull(position, rank, games)
+        starters.apply(pred, weight)
+        for key in starters.NEW_STARTER_LINE if weight else ():
+            if isinstance(pred.get(key), float):
+                pred[key] = round(pred[key], 2)
+
     def _out_ranks(self, team, position):
         """Depth ranks at (team, position) whose player will not play this week.
 
@@ -811,6 +825,8 @@ class Projector:
                 if rookie_pred:
                     self._apply_rookie_role(rookie_pred, player_name, position, team,
                                             player_id)
+                    self._apply_new_starter(rookie_pred, player_name, position, team,
+                                            player_id, actual_games)
                     return {
                         "player_id": player_id,
                         "player_name": player_name,
@@ -925,6 +941,18 @@ class Projector:
             adjustment = (f"{adjustment}; promoted to "
                           f"{roles.effective_rank(depth_rank, out_ranks)} "
                           f"(rank {ahead} out) x{promo:.2f}")
+        # A quarterback who has just taken the job: his form is the bench's.
+        from . import starters
+
+        new_starter = 0.0
+        band_keys = ("floor", "projection_median", "ceiling")
+        if depth_role and not self._is_preseason():
+            new_starter = starters.pull(
+                position, roles.effective_rank(depth_rank, out_ranks), actual_games)
+        if new_starter:
+            starters.apply(result, new_starter,
+                           [k for k in starters.NEW_STARTER_LINE if k not in band_keys])
+            adjustment = f"{adjustment}; new starter, {new_starter:.0%} a new starter's line"
         result["fanduel_fantasy_points"] = round(result["fanduel_fantasy_points"], 1)
 
         rookie = features.is_rookie(player_name, player_id, self.history, self.season)
@@ -956,6 +984,9 @@ class Projector:
             result["floor"] = round(float(qp[qcols[0]]) * band_mult, 1)
             result["projection_median"] = round(float(qp[median_col]) * band_mult, 1)
             result["ceiling"] = round(float(qp[qcols[-1]]) * band_mult, 1)
+            starters.apply(result, new_starter, band_keys)
+            for key in band_keys:
+                result[key] = round(result[key], 1)
 
         return result
 

@@ -1,6 +1,6 @@
 ---
 status: active
-progress: 90
+progress: 93
 ---
 
 # NFL Projections
@@ -57,5 +57,8 @@ Every experiment and its measured effect is logged in EXPERIMENTS.md; ROADMAP.md
 - [x] Blend yards and catches with a fading average instead of the last five games: better in all 5 backtest seasons and in 2026 (EXPERIMENTS.md)
 - [x] Try a LightGBM/XGBoost baseline on the same features
 - [x] Split out a dedicated QB model
-- [ ] Decide whether FantasyPros' consensus may feed the projections: it orders players better than we do, most of all running backs (EXPERIMENTS.md)
-- [ ] Rate running backs faster when their role changes, the biggest gap to the experts
+- [x] Decide whether FantasyPros' consensus may feed the projections: it orders players better than we do, most of all running backs (EXPERIMENTS.md)
+- [x] Rate running backs faster when their role changes, the biggest gap to the experts
+- [x] Quarterbacks who just took the job are no longer projected off their bench games
+- [x] Outlier check against an expert projection file, with the likely reason for each gap (scripts/outliers.py)
+- [ ] Test mixing public usage into the wide receiver projections, the best remaining lead (EXPERIMENTS.md)
