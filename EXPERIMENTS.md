@@ -182,6 +182,7 @@ idea again.
 - [A backup quarterback who takes the job was projected off the bench (2026-12-31)](#a-backup-quarterback-who-takes-the-job-was-projected-off-the-bench-2026-12-31)
 - [Top receivers: a slow average of their own points belongs in the number (2026-12-31)](#top-receivers-a-slow-average-of-their-own-points-belongs-in-the-number-2026-12-31) — **shipped**
 - [The test replica knows the new-starter and top-receiver steps (2026-12-31)](#the-test-replica-knows-the-new-starter-and-top-receiver-steps-2026-12-31)
+- [The board's touchdowns run about a fifth low (2026-12-31)](#the-boards-touchdowns-run-about-a-fifth-low-2026-12-31) — **open**
 
 ## Findings
 - **Band width is ~90% a function of the median — and that's mostly correct.**
@@ -7933,3 +7934,22 @@ worst gap 0.000. Those weeks had 4 and 9 new starters.
 board from before them: `_cache/promo_e2e_history_pre162.parquet`. A full replica run writes
 `promo_e2e_history.parquet`, which still holds the old board until someone reruns it. Rerun it before
 measuring anything new on it.
+
+## The board's touchdowns run about a fifth low (2026-12-31)
+
+Asked while pricing anytime-TD bets. `experiments/anytime_td_calibration.py`: published 2026
+boards, weeks 4-16, P(any TD) = 1 - exp(-(rushing + receiving TDs)), everyone with an offensive
+snap counted. Players the board gave more than a 10% chance, 95% CI from resampling weeks:
+
+| | n | predicted | scored | gap | TDs predicted / actual |
+|---|--:|--:|--:|---|--:|
+| all | 1,981 | 23.4% | 29.2% | +5.8 pts [+4.3, +7.2] | 551 / 697 |
+| RB | 677 | 28.8% | 36.5% | +7.7 [+4.7, +10.9] | 244 / 326 |
+| WR | 909 | 21.1% | 26.2% | +5.1 [+2.9, +7.4] | 221 / 268 |
+| TE | 395 | 19.3% | 23.5% | +4.3 [+1.8, +7.0] | 86 / 103 |
+
+Every bin from 0 to 1 is low, and the raw TD totals are too, so it is the TD level and not the
+Poisson step. The order is right: higher bins score more at every step. Caveats: one season, the
+boards span several model versions, and dropping players who sat leaves in the board's allowance
+for them sitting. Not shipped. Scaling TDs moves `/projections`, so it needs the standard backtest
+first; until then, correct for it when reading the board against a TD price.
